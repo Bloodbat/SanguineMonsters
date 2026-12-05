@@ -57,8 +57,8 @@ struct AionKairos : SanguineModule {
     bool timersStarted[aionkairos::kModuleSections] = {};
 
     bool lastTimerEdges[aionkairos::kModuleSections] = {};
-    bool triggersConnected[aionkairos::kModuleSections] = {};
-    bool outputCables[aionkairos::kModuleSections] = {};
+
+    bool outputsConnected[aionkairos::kModuleSections] = {};
 
     int setTimerValues[aionkairos::kModuleSections] = {};
     int currentTimerValues[aionkairos::kModuleSections] = {};
@@ -117,9 +117,15 @@ struct AionKairos : SanguineModule {
             bInternalTimerSecond = true;
         }
 
+        bool bTriggerConnected;
+
         for (int section = 0; section < aionkairos::kModuleSections; ++section) {
+            bTriggerConnected = inputs[INPUT_TRIGGER_1 + section].isConnected();
+
+            outputsConnected[section] = outputs[OUTPUT_TRIGGER_1 + section].isConnected();
+
             if (bInternalTimerSecond) {
-                if (!triggersConnected[section]) {
+                if (!bTriggerConnected) {
                     if (lastTimerEdges[section] != bInternalTimerSecond) {
                         if (timersStarted[section]) {
                             decreaseTimer(section);
@@ -130,7 +136,7 @@ struct AionKairos : SanguineModule {
                     lights[LIGHT_TIMER_1 + section].setBrightnessSmooth(timersStarted[section], args.sampleTime);
                 }
             } else {
-                if (!triggersConnected[section]) {
+                if (!bTriggerConnected) {
                     lights[LIGHT_TIMER_1 + section].setBrightnessSmooth(0.f, args.sampleTime);
                 }
                 lastTimerEdges[section] = bInternalTimerSecond;
@@ -189,11 +195,11 @@ struct AionKairos : SanguineModule {
                     sampleTime);
             }
 
-            if (outputCables[section]) {
+            if (outputsConnected[section]) {
                 outputs[OUTPUT_TRIGGER_1 + section].setVoltage(pgTriggerOutputs[section].process(args.sampleTime) * 10.f);
             }
 
-            if (triggersConnected[section]) {
+            if (bTriggerConnected) {
                 lights[LIGHT_TIMER_1 + section].setBrightnessSmooth(pgTimerLights[section].process(args.sampleTime), args.sampleTime);
             }
         }
@@ -203,7 +209,7 @@ struct AionKairos : SanguineModule {
         --currentTimerValues[timerNum];
 
         if (currentTimerValues[timerNum] <= 0) {
-            if (outputCables[timerNum]) {
+            if (outputsConnected[timerNum]) {
                 pgTriggerOutputs[timerNum].trigger();
             }
             if (!params[PARAM_RESTART_1 + timerNum].getValue()) {
@@ -212,20 +218,6 @@ struct AionKairos : SanguineModule {
             } else {
                 currentTimerValues[timerNum] = setTimerValues[timerNum];
             }
-        }
-    }
-
-    void onPortChange(const PortChangeEvent& e) override {
-        switch (e.type) {
-        case Port::INPUT:
-            if (e.portId < INPUT_RESET_1) {
-                triggersConnected[e.portId] = e.connecting;
-            }
-            break;
-
-        case Port::OUTPUT:
-            outputCables[e.portId] = e.connecting;
-            break;
         }
     }
 

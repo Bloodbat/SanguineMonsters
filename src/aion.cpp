@@ -78,8 +78,8 @@ struct Aion : SanguineModule {
 	bool timersStarted[aion::kModuleSections] = {};
 
 	bool lastTimerEdges[aion::kModuleSections] = {};
-	bool triggersConnected[aion::kModuleSections] = {};
-	bool outputCables[aion::kModuleSections] = {};
+
+	bool outputsConnected[aion::kModuleSections] = {};
 
 	int setTimerValues[aion::kModuleSections] = {};
 	int currentTimerValues[aion::kModuleSections] = {};
@@ -123,7 +123,6 @@ struct Aion : SanguineModule {
 	}
 
 	void process(const ProcessArgs& args) override {
-
 		bool bIsControlsTurn = knobsDivider.process();
 
 		bool bInternalTimerSecond = false;
@@ -135,9 +134,15 @@ struct Aion : SanguineModule {
 			bInternalTimerSecond = true;
 		}
 
+		bool bTriggerConnected;
+
 		for (int section = 0; section < aion::kModuleSections; ++section) {
+			bTriggerConnected = inputs[INPUT_TRIGGER_1 + section].isConnected();
+
+			outputsConnected[section] = outputs[OUTPUT_TRIGGER_1 + section].isConnected();
+
 			if (bInternalTimerSecond) {
-				if (!triggersConnected[section]) {
+				if (!bTriggerConnected) {
 					if (lastTimerEdges[section] != bInternalTimerSecond) {
 						if (timersStarted[section]) {
 							decreaseTimer(section);
@@ -148,7 +153,7 @@ struct Aion : SanguineModule {
 					lights[LIGHT_TIMER_1 + section].setBrightnessSmooth(timersStarted[section], args.sampleTime);
 				}
 			} else {
-				if (!triggersConnected[section]) {
+				if (!bTriggerConnected) {
 					lights[LIGHT_TIMER_1 + section].setBrightnessSmooth(0.f, args.sampleTime);
 				}
 				lastTimerEdges[section] = bInternalTimerSecond;
@@ -192,11 +197,11 @@ struct Aion : SanguineModule {
 #endif
 			}
 
-			if (outputCables[section]) {
+			if (outputsConnected[section]) {
 				outputs[OUTPUT_TRIGGER_1 + section].setVoltage(pgTriggerOutputs[section].process(args.sampleTime) * 10.f);
 			}
 
-			if (triggersConnected[section]) {
+			if (bTriggerConnected) {
 				lights[LIGHT_TIMER_1 + section].setBrightnessSmooth(pgTimerLights[section].process(args.sampleTime), args.sampleTime);
 			}
 		}
@@ -206,7 +211,7 @@ struct Aion : SanguineModule {
 		--currentTimerValues[timerNum];
 
 		if (currentTimerValues[timerNum] <= 0) {
-			if (outputCables[timerNum]) {
+			if (outputsConnected[timerNum]) {
 				pgTriggerOutputs[timerNum].trigger();
 			}
 			if (!params[PARAM_RESTART_1 + timerNum].getValue()) {
@@ -215,20 +220,6 @@ struct Aion : SanguineModule {
 			} else {
 				currentTimerValues[timerNum] = setTimerValues[timerNum];
 			}
-		}
-	}
-
-	void onPortChange(const PortChangeEvent& e) override {
-		switch (e.type) {
-		case Port::INPUT:
-			if (e.portId < INPUT_RESET_1) {
-				triggersConnected[e.portId] = e.connecting;
-			}
-			break;
-
-		case Port::OUTPUT:
-			outputCables[e.portId] = e.connecting;
-			break;
 		}
 	}
 
