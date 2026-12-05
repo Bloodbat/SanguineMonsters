@@ -54,12 +54,8 @@ struct Beleth : SanguineModule {
     int noteX;
     int noteY;
 
-    bool bPartsConnected = false;
-    bool bChordGroupConnected = false;
     bool bWantMajorMinor;
-    bool bSuspendedConnected = false;
     bool bWantSuspended;
-    bool outputsConnected[OUTPUTS_COUNT] = {};
 
     // Geometrical position of the playhead.
     float x0;
@@ -102,7 +98,7 @@ struct Beleth : SanguineModule {
     }
 
     void process(const ProcessArgs& args) override {
-        if (!bPartsConnected) {
+        if (!inputs[INPUT_PARTS].isConnected()) {
             parts = params[PARAM_PARTS].getValue();
         } else {
             float partsVoltage = inputs[INPUT_PARTS].getVoltage();
@@ -112,13 +108,13 @@ struct Beleth : SanguineModule {
             parts = static_cast<int>(partsVoltage);
         }
 
-        if (!bChordGroupConnected) {
+        if (!inputs[INPUT_CHORD_GROUP].isConnected()) {
             bWantMajorMinor = static_cast<bool>(params[PARAM_CHORD_GROUP].getValue());
         } else {
             bWantMajorMinor = inputs[INPUT_CHORD_GROUP].getVoltage() >= 1.f;
         }
 
-        if (!bSuspendedConnected) {
+        if (!inputs[INPUT_SUSPENDED].isConnected()) {
             bWantSuspended = static_cast<bool>(params[PARAM_SUSPENDED].getValue());
         } else {
             bWantSuspended = inputs[INPUT_SUSPENDED].getVoltage() >= 1.f;
@@ -260,7 +256,7 @@ struct Beleth : SanguineModule {
         }
 
         // Tonic.
-        if (outputsConnected[OUTPUT_TONIC]) {
+        if (outputs[OUTPUT_TONIC].isConnected()) {
             outputs[OUTPUT_TONIC].setVoltage(octaves[0] + transpose / 12.f);
         }
 
@@ -268,7 +264,7 @@ struct Beleth : SanguineModule {
         int currentPort;
         for (int part = 0; part < parts; ++part) {
             currentPort = OUTPUT_PART + part;
-            if (outputsConnected[currentPort]) {
+            if (outputs[currentPort].isConnected()) {
                 outputs[currentPort].setVoltage(static_cast<float>(octaves[part] +
                     (transpose + chords[part]->pitchClass) % 12) / 12.f);
             }
@@ -277,7 +273,7 @@ struct Beleth : SanguineModule {
         float rootNote = static_cast<float>(octaves[0] + (transpose + chords[0]->pitchClass) % 12) / 12.f;
         for (int part = parts; part < beleth::kMaxParts; ++part) {
             currentPort = OUTPUT_PART + part;
-            if (outputsConnected[currentPort]) {
+            if (outputs[currentPort].isConnected()) {
                 outputs[OUTPUT_PART + part].setVoltage(rootNote);
             }
         }
@@ -319,30 +315,6 @@ struct Beleth : SanguineModule {
     void onAdd(const AddEvent& e) override {
         jitteredLightsFrequency = beleth::kLightsFrequency + (getId() % beleth::kLightsFrequency);
         lightsDivider.setDivision(jitteredLightsFrequency);
-    }
-
-    void onPortChange(const PortChangeEvent& e) override {
-        switch (e.type) {
-        case Port::INPUT:
-            switch (e.portId) {
-            case INPUT_PARTS:
-                bPartsConnected = e.connecting;
-                break;
-            case INPUT_CHORD_GROUP:
-                bChordGroupConnected = e.connecting;
-                break;
-            case INPUT_SUSPENDED:
-                bSuspendedConnected = e.connecting;
-                break;
-
-            default:
-                break;
-            }
-            break;
-        case Port::OUTPUT:
-            outputsConnected[e.portId] = e.connecting;
-            break;
-        }
     }
 };
 
