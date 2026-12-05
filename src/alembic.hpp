@@ -29,24 +29,7 @@ struct Alembic : SanguineModule {
 	Alembic();
 
 	void onExpanderChange(const ExpanderChangeEvent& e) override;
-	void onPortChange(const PortChangeEvent& e) override;
-
-	inline bool getOutputConnected(const int channel) const {
-		return outputsConnected[channel];
-	}
-	inline bool getInputConnected(const int channel) const {
-		return inputsConnected[channel];
-	}
-
-	inline void setOutputConnected(const int channel, const bool value) {
-		outputsConnected[channel] = value;
-	}
-	inline void setInputConnected(const int channel, const bool value) {
-		inputsConnected[channel] = value;
-	}
 
 private:
 	bool bHadMaster = false;
-	bool outputsConnected[PORT_MAX_CHANNELS] = {};
-	bool inputsConnected[PORT_MAX_CHANNELS] = {};
 };

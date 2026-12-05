@@ -26,18 +26,6 @@ void Alembic::onExpanderChange(const ExpanderChangeEvent& e) {
 	}
 }
 
-void Alembic::onPortChange(const PortChangeEvent& e) {
-	switch (e.type) {
-	case Port::OUTPUT:
-		setOutputConnected(e.portId, e.connecting);
-		break;
-
-	case Port::INPUT:
-		setInputConnected(e.portId, e.connecting);
-		break;
-	}
-}
-
 struct AlembicWidget : SanguineModuleWidget {
 	explicit AlembicWidget(Alembic* module) {
 		setModule(module);

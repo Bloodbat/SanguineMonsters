@@ -67,9 +67,6 @@ struct Alchemist : SanguineModule {
 	bool soloedChannels[PORT_MAX_CHANNELS] = {};
 	bool bLastAllSoloed = false;
 
-	bool bMonoOutConnected = false;
-	bool bPolyOutConnected = false;
-
 #ifndef METAMODULE
 	bool bLastHaveExpanderMuteCv = false;
 	bool bLastHaveExpanderSoloCv = false;
@@ -328,11 +325,11 @@ struct Alchemist : SanguineModule {
 	}
 
 	void setOutputs(const float monoMix, const float* masterOutVoltages) {
-		if (bMonoOutConnected) {
+		if (outputs[OUTPUT_MONO_MIX].isConnected()) {
 			outputs[OUTPUT_MONO_MIX].setVoltage(monoMix);
 		}
 
-		if (bPolyOutConnected) {
+		if (outputs[OUTPUT_POLYPHONIC_MIX].isConnected()) {
 			outputs[OUTPUT_POLYPHONIC_MIX].setChannels(channelCount);
 			outputs[OUTPUT_POLYPHONIC_MIX].writeVoltages(masterOutVoltages);
 		}
@@ -421,14 +418,14 @@ struct Alchemist : SanguineModule {
 			mixChannel(outVoltages, channel, masterOutVoltages, mixModulation, monoMix, masterMuted);
 
 			Output& output = alembicExpander->getOutput(Alembic::OUTPUT_CHANNEL + channel);
-			if (alembicExpander->getOutputConnected(channel)) {
+			if (output.isConnected()) {
 				output.setVoltage(masterOutVoltages[channel]);
 			}
 		}
 
 		for (int channel = channelCount; channel < PORT_MAX_CHANNELS; ++channel) {
 			Output& output = alembicExpander->getOutput(Alembic::OUTPUT_CHANNEL + channel);
-			if (alembicExpander->getOutputConnected(channel)) {
+			if (output.isConnected()) {
 				output.setVoltage(masterOutVoltages[channel]);
 			}
 		}
@@ -687,20 +684,6 @@ struct Alchemist : SanguineModule {
 		}
 	}
 #endif
-
-	void onPortChange(const PortChangeEvent& e) override {
-		if (e.type == Port::OUTPUT) {
-			switch (e.portId) {
-			case OUTPUT_MONO_MIX:
-				bMonoOutConnected = e.connecting;
-				break;
-
-			case OUTPUT_POLYPHONIC_MIX:
-				bPolyOutConnected = e.connecting;
-				break;
-			}
-		}
-	}
 
 	void onAdd(const AddEvent& e) override {
 		jitteredLightsFrequency = kLightsFrequency + (getId() % kLightsFrequency);
