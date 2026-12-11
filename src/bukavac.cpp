@@ -125,6 +125,21 @@ struct Bukavac : SanguineModule {
 	}
 
 	void process(const ProcessArgs& args) override {
+		bWhiteConnected = outputs[OUTPUT_WHITE].isConnected();
+		bRedConnected = outputs[OUTPUT_RED].isConnected();
+		bVioletConnected = outputs[OUTPUT_VIOLET].isConnected();
+		bGrayConnected = outputs[OUTPUT_GRAY].isConnected();
+		bPinkConnected = outputs[OUTPUT_PINK].isConnected();
+		bBlueConnected = outputs[OUTPUT_BLUE].isConnected();
+		bPrismConnected = outputs[OUTPUT_PRISM].isConnected();
+		bPerlinMixConnected = outputs[OUTPUT_PERLIN_NOISE_MIX].isConnected();
+		perlinOctavesConnected[0] = outputs[OUTPUT_PERLIN_NOISE0].isConnected();
+		perlinOctavesConnected[1] = outputs[OUTPUT_PERLIN_NOISE1].isConnected();
+		perlinOctavesConnected[2] = outputs[OUTPUT_PERLIN_NOISE2].isConnected();
+		perlinOctavesConnected[3] = outputs[OUTPUT_PERLIN_NOISE3].isConnected();
+		perlinControlsConnected[INPUT_PERLIN_SPEED] = inputs[INPUT_PERLIN_SPEED].isConnected();
+		perlinControlsConnected[INPUT_PERLIN_AMP] = inputs[INPUT_PERLIN_AMP].isConnected();
+
 		if (bWhiteConnected || bRedConnected || bVioletConnected || bGrayConnected) {
 			// White noise: equal power density
 			float white = rngNormal.normal(pcgRng);
@@ -257,66 +272,6 @@ struct Bukavac : SanguineModule {
 	float getPerlinEffectiveValue(const float& inputVoltage, const float& baseValue, const float& attenuverterValue,
 		const float& minvalue, const float& maxValue) {
 		return clamp(baseValue + ((inputVoltage * maxValue) * attenuverterValue), minvalue, maxValue);
-	}
-
-	void onPortChange(const PortChangeEvent& e) override {
-		switch (e.type) {
-		case Port::OUTPUT:
-			switch (e.portId) {
-			case OUTPUT_WHITE:
-				bWhiteConnected = e.connecting;
-				break;
-
-			case OUTPUT_RED:
-				bRedConnected = e.connecting;
-				break;
-
-			case OUTPUT_VIOLET:
-				bVioletConnected = e.connecting;
-				break;
-
-			case OUTPUT_GRAY:
-				bGrayConnected = e.connecting;
-				break;
-
-			case OUTPUT_PINK:
-				bPinkConnected = e.connecting;
-				break;
-
-			case OUTPUT_BLUE:
-				bBlueConnected = e.connecting;
-				break;
-
-			case OUTPUT_PRISM:
-				bPrismConnected = e.connecting;
-				break;
-
-			case OUTPUT_PERLIN_NOISE_MIX:
-				bPerlinMixConnected = e.connecting;
-				break;
-
-			case OUTPUT_PERLIN_NOISE0:
-				perlinOctavesConnected[0] = e.connecting;
-				break;
-
-			case OUTPUT_PERLIN_NOISE1:
-				perlinOctavesConnected[1] = e.connecting;
-				break;
-
-			case OUTPUT_PERLIN_NOISE2:
-				perlinOctavesConnected[2] = e.connecting;
-				break;
-
-			case OUTPUT_PERLIN_NOISE3:
-				perlinOctavesConnected[3] = e.connecting;
-				break;
-			}
-			break;
-
-		case Port::INPUT:
-			perlinControlsConnected[e.portId] = e.connecting;
-			break;
-		}
 	}
 };
 
