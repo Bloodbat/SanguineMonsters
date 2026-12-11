@@ -87,16 +87,16 @@ struct Brainz : SanguineModule {
 	};
 
 	const RGBLightColor moduleStagesLightColors[brainz::MODULE_STAGE_STATES_COUNT]{
-		{0.f, 1.f, 0.f},
-		{1.f, 1.f, 0.f},
-		{0.f, 0.f, 1.f},
-		{1.f, 0.f, 0.f},
+		{ 0.f, 1.f, 0.f },
+		{ 1.f, 1.f, 0.f },
+		{ 0.f, 0.f, 1.f },
+		{ 1.f, 0.f, 0.f },
 	};
 
 	const RGBLightColor stepDirectionsLightColors[brainz::DIRECTIONS_COUNT]{
-		{kSanguineButtonLightValue, 0.f, kSanguineButtonLightValue},
-		{kSanguineButtonLightValue, 0.f, 0.f},
-		{0.f, 0.f, kSanguineButtonLightValue},
+		{ kSanguineButtonLightValue, 0.f, kSanguineButtonLightValue },
+		{ kSanguineButtonLightValue, 0.f, 0.f },
+		{ 0.f, 0.f, kSanguineButtonLightValue },
 	};
 
 	int jitteredLogicDivider;
@@ -209,6 +209,13 @@ struct Brainz : SanguineModule {
 	}
 
 	void process(const ProcessArgs& args) override {
+		globalOutputsConnected[0] = outputs[OUTPUT_OUT_1].isConnected();
+		globalOutputsConnected[1] = outputs[OUTPUT_OUT_2].isConnected();
+		globalOutputsConnected[2] = outputs[OUTPUT_OUT_3].isConnected();
+		globalOutputsConnected[3] = outputs[OUTPUT_OUT_4].isConnected();
+		bRunConnected = outputs[OUTPUT_RUN].isConnected();
+		bResetConnected = outputs[OUTPUT_RESET].isConnected();
+
 		if (bInMetronome) {
 			if (btReset.process(params[PARAM_RESET_BUTTON].getValue()) || stResetInput.process(inputs[INPUT_RESET].getNormalVoltage(0))) {
 				handleResetTriggers();
@@ -824,36 +831,6 @@ struct Brainz : SanguineModule {
 		lights[LIGHT_STEP_C].setBrightnessSmooth((moduleState == brainz::MODULE_STATE_ROUND_1_STEP_C)
 			| (moduleState == brainz::MODULE_STATE_ROUND_2_STEP_C), sampleTime);
 		lights[LIGHT_METRONOME].setBrightnessSmooth(bInMetronome, sampleTime);
-	}
-
-	void onPortChange(const PortChangeEvent& e) override {
-		if (e.type == Port::OUTPUT) {
-			switch (e.portId) {
-			case OUTPUT_OUT_1:
-				globalOutputsConnected[0] = e.connecting;
-				break;
-			case OUTPUT_OUT_2:
-				globalOutputsConnected[1] = e.connecting;
-				break;
-			case OUTPUT_OUT_3:
-				globalOutputsConnected[2] = e.connecting;
-				break;
-			case OUTPUT_OUT_4:
-				globalOutputsConnected[2] = e.connecting;
-				break;
-
-			case OUTPUT_RUN:
-				bRunConnected = e.connecting;
-				break;
-
-			case OUTPUT_RESET:
-				bResetConnected = e.connecting;
-				break;
-
-			default:
-				break;
-			}
-		}
 	}
 
 	void onAdd(const AddEvent& e) override {
