@@ -67,8 +67,6 @@ struct Kitsune : SanguineModule {
 	Denki* denkiExpander = nullptr;
 #endif
 
-	bool inputsConnected[kitsune::kMaxSections] = {};
-
 	kitsune::NormalledModes normalledMode = kitsune::NORMAL_SMART;
 
 	Kitsune() {
@@ -210,7 +208,7 @@ struct Kitsune : SanguineModule {
 	}
 
 	void assignNormalledInputs(const int section, int* channelSources, int& lastChannelSource) {
-		if (inputsConnected[section]) {
+		if (inputs[INPUT_VOLTAGE1 + section].isConnected()) {
 			lastChannelSource = section;
 		} else if (lastChannelSource > -1) {
 			channelSources[section] = lastChannelSource;
@@ -280,11 +278,11 @@ struct Kitsune : SanguineModule {
 	}
 
 	void applyModulations(const int section, const int channel, float_4& gains, float_4& offsets) {
-		if (denkiExpander->getGainConnected(section)) {
+		if (denkiExpander->getInput(Denki::INPUT_GAIN_CV + section).isConnected()) {
 			gains += denkiExpander->getInput(Denki::INPUT_GAIN_CV + section).getVoltageSimd<float_4>(channel) / 5.f;
 			gains = simd::clamp(gains, -2.f, 2.f);
 		}
-		if (denkiExpander->getOffsetConnected(section)) {
+		if (denkiExpander->getInput(Denki::INPUT_OFFSET_CV + section).isConnected()) {
 			offsets += denkiExpander->getInput(Denki::INPUT_OFFSET_CV + section).getVoltageSimd<float_4>(channel) / 5.f;
 			offsets = simd::clamp(offsets, -10.f, 10.f);
 		}
@@ -377,12 +375,6 @@ struct Kitsune : SanguineModule {
 		}
 	}
 #endif
-
-	void onPortChange(const PortChangeEvent& e) override {
-		if (e.type == Port::INPUT) {
-			inputsConnected[e.portId] = e.connecting;
-		}
-	}
 
 	void onAdd(const AddEvent& e) override {
 		jitteredLightsFrequency = kLightsFrequency + (getId() % kLightsFrequency);

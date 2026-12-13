@@ -26,27 +26,6 @@ void Denki::onExpanderChange(const ExpanderChangeEvent& e) {
 	}
 }
 
-void Denki::onPortChange(const PortChangeEvent& e) {
-	switch (e.portId) {
-	case INPUT_GAIN_CV:
-	case INPUT_GAIN_CV + 1:
-	case INPUT_GAIN_CV + 2:
-	case INPUT_GAIN_CV + 3:
-		setGainConnected(e.portId, e.connecting);
-		break;
-
-	case INPUT_OFFSET_CV:
-	case INPUT_OFFSET_CV + 1:
-	case INPUT_OFFSET_CV + 2:
-	case INPUT_OFFSET_CV + 3:
-		setOffsetConnected(e.portId - 4, e.connecting);
-		break;
-
-	default:
-		break;
-	}
-}
-
 struct DenkiWidget : SanguineModuleWidget {
 	explicit DenkiWidget(Denki* module) {
 		setModule(module);

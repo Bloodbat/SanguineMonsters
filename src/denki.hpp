@@ -31,27 +31,5 @@ struct Denki : SanguineModule {
 
 	Denki();
 
-	inline bool getGainConnected(const int port) const {
-		return gainsConnected[port];
-	}
-
-	inline bool getOffsetConnected(const int port) const {
-		return offsetsConnected[port];
-	}
-
-	inline void setGainConnected(const int port, const bool value) {
-		gainsConnected[port] = value;
-	}
-
-	inline void setOffsetConnected(const int port, const bool value) {
-		offsetsConnected[port] = value;
-	}
-
 	void onExpanderChange(const ExpanderChangeEvent& e) override;
-
-	void onPortChange(const PortChangeEvent& e) override;
-
-private:
-	bool gainsConnected[kitsune::kMaxSections] = {};
-	bool offsetsConnected[kitsune::kMaxSections] = {};
 };
