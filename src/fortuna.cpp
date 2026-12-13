@@ -57,9 +57,6 @@ struct Fortuna : SanguineModule {
     fortuna::RollResults lastRollResults[fortuna::kMaxModuleSections][PORT_MAX_CHANNELS] = {};
 
     fortuna::RollModes rollModes[fortuna::kMaxModuleSections] = { fortuna::ROLL_DIRECT, fortuna::ROLL_DIRECT };
-    bool inputsConnected[fortuna::kMaxModuleSections] = {};
-    bool outputsConnected[OUTPUTS_COUNT] = {};
-    bool triggersConnected[fortuna::kMaxModuleSections] = {};
 
     Input* signalInputs[fortuna::kMaxModuleSections];
     Input* triggers[fortuna::kMaxModuleSections];
@@ -91,13 +88,13 @@ struct Fortuna : SanguineModule {
         triggers[0] = &inputs[INPUT_TRIGGER_1];
 
         // 2nd input and 2nd trigger are normalized to 1st.
-        if (!inputsConnected[1]) {
+        if (!inputs[INPUT_IN_2].isConnected()) {
             signalInputs[1] = &inputs[INPUT_IN_1];
         } else {
             signalInputs[1] = &inputs[INPUT_IN_2];
         }
 
-        if (!triggersConnected[1]) {
+        if (!inputs[INPUT_TRIGGER_2].isConnected()) {
             triggers[1] = &inputs[INPUT_TRIGGER_1];
         } else {
             triggers[1] = &inputs[INPUT_TRIGGER_2];
@@ -212,37 +209,6 @@ struct Fortuna : SanguineModule {
             for (int channel = 0; channel < PORT_MAX_CHANNELS; ++channel) {
                 lastRollResults[section][channel] = fortuna::ROLL_HEADS;
             }
-        }
-    }
-
-    void onPortChange(const PortChangeEvent& e) override {
-        switch (e.type) {
-        case Port::INPUT:
-            switch (e.portId) {
-            case INPUT_IN_1:
-                inputsConnected[0] = e.connecting;
-                break;
-
-            case INPUT_IN_2:
-                inputsConnected[1] = e.connecting;
-                break;
-
-            case INPUT_TRIGGER_1:
-                triggersConnected[0] = e.connecting;
-                break;
-
-            case INPUT_TRIGGER_2:
-                triggersConnected[1] = e.connecting;
-                break;
-
-            default:
-                break;
-            }
-            break;
-
-        case Port::OUTPUT:
-            outputsConnected[e.portId] = e.connecting;
-            break;
         }
     }
 
