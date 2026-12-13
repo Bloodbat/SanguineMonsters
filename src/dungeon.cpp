@@ -62,6 +62,7 @@ struct Dungeon : SanguineModule {
 	float whiteNoise = 0.f;
 
 	bool bStoreVoltageInPatch = true;
+
 	bool bOutNoiseConnected = false;
 	bool bOutVoltageConnected = false;
 	bool bInVoltageConnected = false;
@@ -104,6 +105,11 @@ struct Dungeon : SanguineModule {
 	}
 
 	void process(const ProcessArgs& args) override {
+		bInVoltageConnected = inputs[INPUT_VOLTAGE].isConnected();
+		bInSlewConnected = inputs[INPUT_SLEW].isConnected();
+		bOutNoiseConnected = outputs[OUTPUT_NOISE].isConnected();
+		bOutVoltageConnected = outputs[OUTPUT_VOLTAGE].isConnected();
+
 		float slewParam = params[PARAM_SLEW].getValue();
 		bool bGateButton = params[PARAM_TRIGGER].getValue() > 0.f;
 
@@ -266,33 +272,6 @@ struct Dungeon : SanguineModule {
 				whiteNoise = 2.f * rngNormal.normal();
 			}
 			inVoltage = whiteNoise;
-		}
-	}
-
-	void onPortChange(const PortChangeEvent& e) override {
-		switch (e.type) {
-		case Port::INPUT:
-			switch (e.portId) {
-			case INPUT_VOLTAGE:
-				bInVoltageConnected = e.connecting;
-				break;
-
-			case INPUT_SLEW:
-				bInSlewConnected = e.connecting;
-			default:
-				break;
-			}
-			break;
-		case Port::OUTPUT:
-			switch (e.portId) {
-			case OUTPUT_NOISE:
-				bOutNoiseConnected = e.connecting;
-				break;
-
-			case OUTPUT_VOLTAGE:
-				bOutVoltageConnected = e.connecting;
-				break;
-			}
 		}
 	}
 
