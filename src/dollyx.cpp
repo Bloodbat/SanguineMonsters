@@ -34,10 +34,6 @@ struct DollyX : SanguineModule {
 
 	int cloneCounts[dollyx::kSubmodules];
 
-	bool cvsConnected[dollyx::kSubmodules] = {};
-	bool inputsConnected[dollyx::kSubmodules] = {};
-	bool outputsConnected[dollyx::kSubmodules] = {};
-
 	dsp::ClockDivider logicDivider;
 
 	DollyX() {
@@ -69,7 +65,7 @@ struct DollyX : SanguineModule {
 	}
 
 	void cloneChannels(const int section) {
-		if (outputsConnected[section]) {
+		if (outputs[OUTPUT_POLYOUT_1 + section].isConnected()) {
 			float_4 inVoltages;
 
 			inVoltages = inputs[INPUT_MONO_IN1 + section].getVoltage();
@@ -79,13 +75,13 @@ struct DollyX : SanguineModule {
 		}
 	}
 
-	int getChannelCloneCount(int channel) {
-		if (cvsConnected[channel]) {
-			float inputValue = math::clamp(inputs[INPUT_CHANNELS1_CV + channel].getVoltage(), 0.f, 10.f);
+	int getChannelCloneCount(const int section) {
+		if (inputs[INPUT_CHANNELS1_CV + section].isConnected()) {
+			float inputValue = math::clamp(inputs[INPUT_CHANNELS1_CV + section].getVoltage(), 0.f, 10.f);
 			int steps = static_cast<int>(rescale(inputValue, 0.f, 10.f, 1.f, 16.f));
 			return steps;
 		} else {
-			return static_cast<int>(params[PARAM_CHANNELS1 + channel].getValue());
+			return static_cast<int>(params[PARAM_CHANNELS1 + section].getValue());
 		}
 	}
 
@@ -105,33 +101,6 @@ struct DollyX : SanguineModule {
 
 	void onReset() override {
 		init();
-	}
-
-	void onPortChange(const PortChangeEvent& e) override {
-		switch (e.type) {
-		case (Port::INPUT):
-			switch (e.portId) {
-			case INPUT_CHANNELS1_CV:
-				cvsConnected[0] = e.connecting;
-				break;
-
-			case INPUT_CHANNELS2_CV:
-				cvsConnected[1] = e.connecting;
-				break;
-
-			case INPUT_MONO_IN1:
-				inputsConnected[0] = e.connecting;
-				break;
-
-			case INPUT_MONO_IN2:
-				inputsConnected[1] = e.connecting;
-				break;
-			}
-			break;
-		case (Port::OUTPUT):
-			outputsConnected[e.portId] = e.connecting;
-			break;
-		}
 	}
 
 	void onAdd(const AddEvent& e) override {
