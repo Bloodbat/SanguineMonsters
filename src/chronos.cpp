@@ -114,15 +114,6 @@ struct Chronos : SanguineModule {
     dsp::TSchmittTrigger<float_4> stResetTriggers[chronos::kMaxSections][4];
     dsp::SchmittTrigger stClockTriggers[chronos::kMaxSections];
 
-    bool clocksConnected[chronos::kMaxSections] = {};
-    bool sinesConnected[chronos::kMaxSections] = {};
-    bool trianglesConnected[chronos::kMaxSections] = {};
-    bool sawsConnected[chronos::kMaxSections] = {};
-    bool squaresConnected[chronos::kMaxSections] = {};
-    bool resetsConnected[chronos::kMaxSections] = {};
-    bool fmsConnected[chronos::kMaxSections] = {};
-    bool pwmsConnected[chronos::kMaxSections] = {};
-
     struct FrequencyQuantity : ParamQuantity {
         float getDisplayValue() override {
             const Chronos* moduleChronos = dynamic_cast<Chronos*>(module);
@@ -205,7 +196,28 @@ struct Chronos : SanguineModule {
     void process(const ProcessArgs& args) override {
         bool bIsLightsTurn = lightsDivider.process();
 
+        bool bClockConnected;
+        bool bResetConnected;
+        bool bFmConnected;
+        bool bPwmConnected;
+
+        bool bSineConnected;
+        bool bTriangleConnected;
+        bool bSawConnected;
+        bool bSquareConnected;
+
         for (int section = 0; section < chronos::kMaxSections; ++section) {
+            bClockConnected = inputs[INPUT_CLOCK_1 + section].isConnected();
+            bResetConnected = inputs[INPUT_RESET_1 + section].isConnected();
+            bFmConnected = inputs[INPUT_FM_1 + section].isConnected();
+            bPwmConnected = inputs[INPUT_PWM_1 + section].isConnected();
+
+            bSineConnected = outputs[OUTPUT_SINE_1 + section].isConnected();
+            bTriangleConnected = outputs[OUTPUT_TRIANGLE_1 + section].isConnected();
+            bSawConnected = outputs[OUTPUT_SAW_1 + section].isConnected();
+            bSquareConnected = outputs[OUTPUT_SQUARE_1 + section].isConnected();
+
+
             float paramFrequency = params[PARAM_FREQUENCY_1 + section].getValue();
             float paramFm = params[PARAM_FM_1 + section].getValue();
             float paramPulsewidth = params[PARAM_PULSEWIDTH_1 + section].getValue();
@@ -214,7 +226,7 @@ struct Chronos : SanguineModule {
             bool bIsInverted = static_cast<bool>(params[PARAM_INVERT_1 + section].getValue());
 
             // Clocks
-            if (clocksConnected[section]) {
+            if (bClockConnected) {
                 clockTimers[section].process(args.sampleTime);
 
                 if (stClockTriggers[section].process(inputs[INPUT_CLOCK_1 + section].getVoltage(), 0.1f, 2.f)) {
@@ -235,14 +247,14 @@ struct Chronos : SanguineModule {
 
                 // Pitch and frequency
                 float_4 pitch = paramFrequency;
-                if (fmsConnected[section]) {
+                if (bFmConnected) {
                     pitch += inputs[INPUT_FM_1 + section].getVoltageSimd<float_4>(channel) * paramFm;
                 }
                 float_4 frequency = clockFrequencies[section] / 2.f * dsp::exp2_taylor5(pitch);
 
                 // Pulse width
                 float_4 pulseWidth = paramPulsewidth;
-                if (pwmsConnected[section]) {
+                if (bPwmConnected) {
                     pulseWidth += inputs[INPUT_PWM_1 + section].getPolyVoltageSimd<float_4>(channel) / 10.f * paramPwm;
                 }
                 pulseWidth = clamp(pulseWidth, 0.01f, 0.99f);
@@ -254,7 +266,7 @@ struct Chronos : SanguineModule {
 
                 // Reset
                 float_4 resetTriggered = {};
-                if (resetsConnected[section]) {
+                if (bResetConnected) {
                     float_4 reset = inputs[INPUT_RESET_1 + section].getPolyVoltageSimd<float_4>(channel);
                     resetTriggered = stResetTriggers[section][currentChannel].process(reset, 0.1f, 2.f);
                 }
@@ -264,13 +276,13 @@ struct Chronos : SanguineModule {
                 float_4 voltage;
 
                 // Sine
-                if (sinesConnected[section] || bIsLightsTurn) {
+                if (bSineConnected || bIsLightsTurn) {
                     phase = phases[section][currentChannel];
                     if (bHasOffset) {
                         phase -= 0.25f;
                     }
                     sineVoltages[section][currentChannel] = simd::sin(chronos::doublePi * phase);
-                    if (sinesConnected[section]) {
+                    if (bSineConnected) {
                         voltage = sineVoltages[section][currentChannel];
                         if (bIsInverted) {
                             voltage = -voltage;
@@ -283,7 +295,7 @@ struct Chronos : SanguineModule {
                 }
 
                 // Triangle
-                if (trianglesConnected[section]) {
+                if (bTriangleConnected) {
                     phase = phases[section][currentChannel];
                     if (!bHasOffset) {
                         phase += 0.25f;
@@ -299,7 +311,7 @@ struct Chronos : SanguineModule {
                 }
 
                 // Sawtooth
-                if (sawsConnected[section]) {
+                if (bSawConnected) {
                     phase = phases[section][currentChannel];
                     if (bHasOffset) {
                         phase -= 0.5f;
@@ -314,7 +326,7 @@ struct Chronos : SanguineModule {
                 }
 
                 // Square
-                if (squaresConnected[section]) {
+                if (bSquareConnected) {
                     voltage = simd::ifelse(phases[section][currentChannel] < pulseWidth, 1.f, -1.f);
                     if (bIsInverted) {
                         voltage = -voltage;
@@ -376,143 +388,6 @@ struct Chronos : SanguineModule {
 
     void onReset() override {
         init();
-    }
-
-    void onPortChange(const PortChangeEvent& e) override {
-        switch (e.type) {
-        case Port::INPUT:
-            switch (e.portId) {
-            case INPUT_CLOCK_1:
-                clocksConnected[0] = e.connecting;
-                break;
-
-            case INPUT_CLOCK_2:
-                clocksConnected[1] = e.connecting;
-                break;
-
-            case INPUT_CLOCK_3:
-                clocksConnected[2] = e.connecting;
-                break;
-
-            case INPUT_CLOCK_4:
-                clocksConnected[3] = e.connecting;
-                break;
-
-            case INPUT_RESET_1:
-                resetsConnected[0] = e.connecting;
-                break;
-
-            case INPUT_RESET_2:
-                resetsConnected[1] = e.connecting;
-                break;
-
-            case INPUT_RESET_3:
-                resetsConnected[2] = e.connecting;
-                break;
-
-            case INPUT_RESET_4:
-                resetsConnected[3] = e.connecting;
-                break;
-
-            case INPUT_FM_1:
-                fmsConnected[0] = e.connecting;
-                break;
-
-            case INPUT_FM_2:
-                fmsConnected[1] = e.connecting;
-                break;
-
-            case INPUT_FM_3:
-                fmsConnected[2] = e.connecting;
-                break;
-
-            case INPUT_FM_4:
-                fmsConnected[3] = e.connecting;
-                break;
-
-            case INPUT_PWM_1:
-                pwmsConnected[0] = e.connecting;
-                break;
-            case INPUT_PWM_2:
-                pwmsConnected[1] = e.connecting;
-                break;
-            case INPUT_PWM_3:
-                pwmsConnected[2] = e.connecting;
-                break;
-            case INPUT_PWM_4:
-                pwmsConnected[3] = e.connecting;
-                break;
-            }
-            break;
-
-        case Port::OUTPUT:
-            switch (e.portId) {
-            case OUTPUT_SINE_1:
-                sinesConnected[0] = e.connecting;
-                break;
-
-            case OUTPUT_SINE_2:
-                sinesConnected[1] = e.connecting;
-                break;
-
-            case OUTPUT_SINE_3:
-                sinesConnected[2] = e.connecting;
-                break;
-
-            case OUTPUT_SINE_4:
-                sinesConnected[3] = e.connecting;
-                break;
-
-            case OUTPUT_TRIANGLE_1:
-                trianglesConnected[0] = e.connecting;
-                break;
-
-            case OUTPUT_TRIANGLE_2:
-                trianglesConnected[1] = e.connecting;
-                break;
-
-            case OUTPUT_TRIANGLE_3:
-                trianglesConnected[2] = e.connecting;
-                break;
-
-            case OUTPUT_TRIANGLE_4:
-                trianglesConnected[3] = e.connecting;
-                break;
-
-            case OUTPUT_SAW_1:
-                sawsConnected[0] = e.connecting;
-                break;
-
-            case OUTPUT_SAW_2:
-                sawsConnected[1] = e.connecting;
-                break;
-
-            case OUTPUT_SAW_3:
-                sawsConnected[2] = e.connecting;
-                break;
-
-            case OUTPUT_SAW_4:
-                sawsConnected[3] = e.connecting;
-                break;
-
-            case OUTPUT_SQUARE_1:
-                squaresConnected[0] = e.connecting;
-                break;
-
-            case OUTPUT_SQUARE_2:
-                squaresConnected[1] = e.connecting;
-                break;
-
-            case OUTPUT_SQUARE_3:
-                squaresConnected[2] = e.connecting;
-                break;
-
-            case OUTPUT_SQUARE_4:
-                squaresConnected[3] = e.connecting;
-                break;
-            }
-            break;
-        }
     }
 
     void onAdd(const AddEvent& e) override {
