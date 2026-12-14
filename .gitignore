@@ -4,3 +4,8 @@ dep
 dist
 *.so
 .DS_Store
+/.settings/
+/.vscode/
+/.cproject
+/.project
+/SanguineMonsters.code-workspace
