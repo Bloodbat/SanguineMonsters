@@ -1,8 +1,8 @@
 #include "sanguinehelpers.hpp"
 #include "sanguinejson.hpp"
 
-#include "kitsunecommon.hpp"
 #include "kitsune.hpp"
+#include "kitsunecommon.hpp"
 #ifndef METAMODULE
 #include "denki.hpp"
 #endif
@@ -73,15 +73,18 @@ struct Kitsune : SanguineModule {
 		config(PARAMS_COUNT, INPUTS_COUNT, OUTPUTS_COUNT, LIGHTS_COUNT);
 
 		for (int section = 0; section < kitsune::kMaxSections; ++section) {
-			configParam(PARAM_ATTENUATOR1 + section, -1.f, 1.f, 0.f, string::f("Channel %d gain", section + 1), "%", 0, 100);
-			configParam(PARAM_OFFSET1 + section, -10.f, 10.f, 0.f, string::f("Channel %d offset", section + 1), " V");
+			configParam(PARAM_ATTENUATOR1 + section, -1.f, 1.f, 0.f,
+			    string::f("Channel %d gain", section + 1), "%", 0, 100);
+			configParam(PARAM_OFFSET1 + section, -10.f, 10.f, 0.f,
+			    string::f("Channel %d offset", section + 1), " V");
 			configOutput(OUTPUT_VOLTAGE1 + section, string::f("Channel %d", section + 1));
 			configInput(INPUT_VOLTAGE1 + section, string::f("Channel %d", section + 1));
 
 			configBypass(INPUT_VOLTAGE1 + section, OUTPUT_VOLTAGE1 + section);
 		}
 
-		configSwitch(PARAM_NORMALLING_MODE, 0.f, 1.f, 1.f, "Input normalling", kitsune::normallingModes);
+		configSwitch(
+		    PARAM_NORMALLING_MODE, 0.f, 1.f, 1.f, "Input normalling", kitsune::normallingModes);
 	}
 
 #ifndef METAMODULE
@@ -90,7 +93,7 @@ struct Kitsune : SanguineModule {
 
 		normalledMode = kitsune::NormalledModes(params[PARAM_NORMALLING_MODE].getValue());
 
-		int channelSources[kitsune::kMaxSections] = { 0, 1, 2, 3 };
+		int channelSources[kitsune::kMaxSections] = {0, 1, 2, 3};
 		int lastChannelSource = -1;
 
 		if (!bHaveExpander) {
@@ -107,7 +110,8 @@ struct Kitsune : SanguineModule {
 			if (bIsLightsTurn) {
 				const float sampleTime = jitteredLightsFrequency * args.sampleTime;
 
-				lights[LIGHT_EXPANDER].setBrightnessSmooth(bHaveExpander * kSanguineButtonLightValue, sampleTime);
+				lights[LIGHT_EXPANDER].setBrightnessSmooth(
+				    bHaveExpander * kSanguineButtonLightValue, sampleTime);
 
 				for (int section = 0; section < kitsune::kMaxSections; ++section) {
 					setNormalledLights(section, channelSources, sampleTime);
@@ -134,7 +138,8 @@ struct Kitsune : SanguineModule {
 			if (bIsLightsTurn) {
 				const float sampleTime = jitteredLightsFrequency * args.sampleTime;
 
-				lights[LIGHT_EXPANDER].setBrightnessSmooth(bHaveExpander * kSanguineButtonLightValue, sampleTime);
+				lights[LIGHT_EXPANDER].setBrightnessSmooth(
+				    bHaveExpander * kSanguineButtonLightValue, sampleTime);
 
 				for (int section = 0; section < kitsune::kMaxSections; ++section) {
 					setNormalledLights(section, channelSources, sampleTime);
@@ -154,7 +159,7 @@ struct Kitsune : SanguineModule {
 
 		normalledMode = kitsune::NormalledModes(params[PARAM_NORMALLING_MODE].getValue());
 
-		int channelSources[kitsune::kMaxSections] = { 0, 1, 2, 3 };
+		int channelSources[kitsune::kMaxSections] = {0, 1, 2, 3};
 		int lastChannelSource = -1;
 
 		if (normalledMode == kitsune::NORMAL_SMART) {
@@ -247,7 +252,8 @@ struct Kitsune : SanguineModule {
 		float rescaledLight = math::rescale(lightValue, 0.f, 10.f, 0.f, 1.f);
 		lights[currentLight].setBrightnessSmooth(-rescaledLight, sampleTime);
 		lights[currentLight + 1].setBrightnessSmooth(rescaledLight, sampleTime);
-		lights[currentLight + 2].setBrightnessSmooth(lightValue < 0 ? -rescaledLight : rescaledLight, sampleTime);
+		lights[currentLight + 2].setBrightnessSmooth(
+		    lightValue < 0 ? -rescaledLight : rescaledLight, sampleTime);
 	}
 
 #ifndef METAMODULE
@@ -279,11 +285,15 @@ struct Kitsune : SanguineModule {
 
 	void applyModulations(const int section, const int channel, float_4& gains, float_4& offsets) {
 		if (denkiExpander->getInput(Denki::INPUT_GAIN_CV + section).isConnected()) {
-			gains += denkiExpander->getInput(Denki::INPUT_GAIN_CV + section).getVoltageSimd<float_4>(channel) / 5.f;
+			gains += denkiExpander->getInput(Denki::INPUT_GAIN_CV + section)
+			             .getVoltageSimd<float_4>(channel) /
+			    5.f;
 			gains = simd::clamp(gains, -2.f, 2.f);
 		}
 		if (denkiExpander->getInput(Denki::INPUT_OFFSET_CV + section).isConnected()) {
-			offsets += denkiExpander->getInput(Denki::INPUT_OFFSET_CV + section).getVoltageSimd<float_4>(channel) / 5.f;
+			offsets += denkiExpander->getInput(Denki::INPUT_OFFSET_CV + section)
+			               .getVoltageSimd<float_4>(channel) /
+			    5.f;
 			offsets = simd::clamp(offsets, -10.f, 10.f);
 		}
 	}
@@ -292,18 +302,25 @@ struct Kitsune : SanguineModule {
 		setMonoLights(section, sampleTime);
 
 		const int currentExpanderGainLight = Denki::LIGHT_GAIN_CV + section * 3;
-		float cvGainLightValue = denkiExpander->getInput(Denki::INPUT_GAIN_CV + section).getVoltage();
+		float cvGainLightValue =
+		    denkiExpander->getInput(Denki::INPUT_GAIN_CV + section).getVoltage();
 		float rescaledLight = math::rescale(cvGainLightValue, 0.f, 10.f, 0.f, 1.f);
-		denkiExpander->getLight(currentExpanderGainLight).setBrightnessSmooth(-rescaledLight, sampleTime);
-		denkiExpander->getLight(currentExpanderGainLight + 1).setBrightnessSmooth(rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderGainLight)
+		    .setBrightnessSmooth(-rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderGainLight + 1)
+		    .setBrightnessSmooth(rescaledLight, sampleTime);
 		denkiExpander->getLight(currentExpanderGainLight + 2).setBrightnessSmooth(0.f, sampleTime);
 
 		const int currentExpanderOffsetLight = Denki::LIGHT_OFFSET_CV + section * 3;
-		float cvOffsetLightValue = denkiExpander->getInput(Denki::INPUT_OFFSET_CV + section).getVoltage();
+		float cvOffsetLightValue =
+		    denkiExpander->getInput(Denki::INPUT_OFFSET_CV + section).getVoltage();
 		rescaledLight = math::rescale(cvOffsetLightValue, 0.f, 10.f, 0.f, 1.f);
-		denkiExpander->getLight(currentExpanderOffsetLight).setBrightnessSmooth(-rescaledLight, sampleTime);
-		denkiExpander->getLight(currentExpanderOffsetLight + 1).setBrightnessSmooth(rescaledLight, sampleTime);
-		denkiExpander->getLight(currentExpanderOffsetLight + 2).setBrightnessSmooth(0.f, sampleTime);
+		denkiExpander->getLight(currentExpanderOffsetLight)
+		    .setBrightnessSmooth(-rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderOffsetLight + 1)
+		    .setBrightnessSmooth(rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderOffsetLight + 2)
+		    .setBrightnessSmooth(0.f, sampleTime);
 	}
 
 	void setPolyLightsExpander(const int section, const float& sampleTime) {
@@ -317,15 +334,18 @@ struct Kitsune : SanguineModule {
 		for (int channel = 0; channel < channelCounts[section]; ++channel) {
 			lightValue += outputVoltages[channel];
 
-			cvGainLightValue += denkiExpander->getInput(Denki::INPUT_GAIN_CV + section).getVoltage(channel);
-			cvOffsetLightValue += denkiExpander->getInput(Denki::INPUT_OFFSET_CV + section).getVoltage(channel);
+			cvGainLightValue +=
+			    denkiExpander->getInput(Denki::INPUT_GAIN_CV + section).getVoltage(channel);
+			cvOffsetLightValue +=
+			    denkiExpander->getInput(Denki::INPUT_OFFSET_CV + section).getVoltage(channel);
 		}
 		lightValue /= channelCounts[section];
 
 		float rescaledLight = math::rescale(lightValue, 0.f, 10.f, 0.f, 1.f);
 		lights[currentLight].setBrightnessSmooth(-rescaledLight, sampleTime);
 		lights[currentLight + 1].setBrightnessSmooth(rescaledLight, sampleTime);
-		lights[currentLight + 2].setBrightnessSmooth(lightValue < 0 ? -rescaledLight : rescaledLight, sampleTime);
+		lights[currentLight + 2].setBrightnessSmooth(
+		    lightValue < 0 ? -rescaledLight : rescaledLight, sampleTime);
 
 		const int currentExpanderGainLight = Denki::LIGHT_GAIN_CV + section * 3;
 
@@ -333,20 +353,25 @@ struct Kitsune : SanguineModule {
 
 		rescaledLight = math::rescale(cvGainLightValue, 0.f, 10.f, 0.f, 1.f);
 
-		denkiExpander->getLight(currentExpanderGainLight).setBrightnessSmooth(-rescaledLight, sampleTime);
-		denkiExpander->getLight(currentExpanderGainLight + 1).setBrightnessSmooth(rescaledLight, sampleTime);
-		denkiExpander->getLight(currentExpanderGainLight + 2).setBrightnessSmooth(cvGainLightValue < 0 ?
-			-rescaledLight : rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderGainLight)
+		    .setBrightnessSmooth(-rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderGainLight + 1)
+		    .setBrightnessSmooth(rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderGainLight + 2)
+		    .setBrightnessSmooth(cvGainLightValue < 0 ? -rescaledLight : rescaledLight, sampleTime);
 
 		const int currentExpanderOffsetLight = Denki::LIGHT_OFFSET_CV + section * 3;
 		cvOffsetLightValue /= channelCounts[section];
 
 		rescaledLight = math::rescale(cvOffsetLightValue, 0.f, 10.f, 0.f, 1.f);
 
-		denkiExpander->getLight(currentExpanderOffsetLight).setBrightnessSmooth(-rescaledLight, sampleTime);
-		denkiExpander->getLight(currentExpanderOffsetLight + 1).setBrightnessSmooth(rescaledLight, sampleTime);
-		denkiExpander->getLight(currentExpanderOffsetLight + 2).setBrightnessSmooth(cvOffsetLightValue < 0 ?
-			-rescaledLight : rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderOffsetLight)
+		    .setBrightnessSmooth(-rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderOffsetLight + 1)
+		    .setBrightnessSmooth(rescaledLight, sampleTime);
+		denkiExpander->getLight(currentExpanderOffsetLight + 2)
+		    .setBrightnessSmooth(
+		        cvOffsetLightValue < 0 ? -rescaledLight : rescaledLight, sampleTime);
 	}
 
 	void onBypass(const BypassEvent& e) override {
@@ -358,7 +383,8 @@ struct Kitsune : SanguineModule {
 
 	void onUnBypass(const UnBypassEvent& e) override {
 		if (bHaveExpander) {
-			denkiExpander->getLight(Denki::LIGHT_MASTER_MODULE).setBrightness(kSanguineButtonLightValue);
+			denkiExpander->getLight(Denki::LIGHT_MASTER_MODULE)
+			    .setBrightness(kSanguineButtonLightValue);
 		}
 		Module::onUnBypass(e);
 	}
@@ -366,8 +392,8 @@ struct Kitsune : SanguineModule {
 	void onExpanderChange(const ExpanderChangeEvent& e) override {
 		if (e.side == 1) {
 			Module* rightModule = getRightExpander().module;
-			bHaveExpander = rightModule && rightModule->getModel() == modelDenki &&
-				!rightModule->isBypassed();
+			bHaveExpander =
+			    rightModule && rightModule->getModel() == modelDenki && !rightModule->isBypassed();
 
 			if (bHaveExpander) {
 				denkiExpander = dynamic_cast<Denki*>(rightModule);
@@ -417,17 +443,18 @@ struct KitsuneWidget : SanguineModuleWidget {
 
 		addScrews(SCREW_ALL);
 
-		// TODO: Main module should handle cable detection options!
-		bShowSanguineOptions = false;
-
 #ifndef METAMODULE
-		addChild(createLightCentered<SmallLight<OrangeLight>>(millimetersToPixelsVec(48.017, 5.573), module, Kitsune::LIGHT_EXPANDER));
+		addChild(createLightCentered<SmallLight<OrangeLight>>(
+		    millimetersToPixelsVec(48.017, 5.573), module, Kitsune::LIGHT_EXPANDER));
 #endif
 
 		// Section 1.
-		addParam(createParamCentered<Davies1900hBlackKnob>(millimetersToPixelsVec(12.7, 11.198), module, Kitsune::PARAM_ATTENUATOR1));
-		addParam(createParamCentered<Davies1900hRedKnob>(millimetersToPixelsVec(12.7, 30.085), module, Kitsune::PARAM_OFFSET1));
-		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(millimetersToPixelsVec(12.701, 41.9), module, Kitsune::LIGHT_VOLTAGE1));
+		addParam(createParamCentered<Davies1900hBlackKnob>(
+		    millimetersToPixelsVec(12.7, 11.198), module, Kitsune::PARAM_ATTENUATOR1));
+		addParam(createParamCentered<Davies1900hRedKnob>(
+		    millimetersToPixelsVec(12.7, 30.085), module, Kitsune::PARAM_OFFSET1));
+		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(12.701, 41.9), module, Kitsune::LIGHT_VOLTAGE1));
 
 #ifndef METAMODULE
 		SanguinePolyInputLight* lightInput1 = new SanguinePolyInputLight(module, 5.988, 48.4);
@@ -437,35 +464,48 @@ struct KitsuneWidget : SanguineModuleWidget {
 		addChild(lightOutput1);
 #endif
 
-		addChild(createLightCentered<TinyLight<RedGreenBlueLight>>(millimetersToPixelsVec(2.869, 51.176), module, Kitsune::LIGHT_NORMALLED1));
+		addChild(createLightCentered<TinyLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(2.869, 51.176), module, Kitsune::LIGHT_NORMALLED1));
 
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(5.988, 55.888), module, Kitsune::INPUT_VOLTAGE1));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(5.988, 55.888), module, Kitsune::INPUT_VOLTAGE1));
 
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(19.099, 55.888), module, Kitsune::OUTPUT_VOLTAGE1));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(19.099, 55.888), module, Kitsune::OUTPUT_VOLTAGE1));
 
 		// Section 2.
-		addParam(createParamCentered<Davies1900hWhiteKnob>(millimetersToPixelsVec(12.7, 73.732), module, Kitsune::PARAM_ATTENUATOR2));
-		addParam(createParamCentered<Davies1900hRedKnob>(millimetersToPixelsVec(12.7, 92.618), module, Kitsune::PARAM_OFFSET2));
-		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(millimetersToPixelsVec(12.701, 104.433), module, Kitsune::LIGHT_VOLTAGE2));
+		addParam(createParamCentered<Davies1900hWhiteKnob>(
+		    millimetersToPixelsVec(12.7, 73.732), module, Kitsune::PARAM_ATTENUATOR2));
+		addParam(createParamCentered<Davies1900hRedKnob>(
+		    millimetersToPixelsVec(12.7, 92.618), module, Kitsune::PARAM_OFFSET2));
+		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(12.701, 104.433), module, Kitsune::LIGHT_VOLTAGE2));
 
 #ifndef METAMODULE
 		SanguinePolyInputLight* lightInput2 = new SanguinePolyInputLight(module, 5.988, 110.933);
 		addChild(lightInput2);
 
-		SanguinePolyOutputLight* lightOutput2 = new SanguinePolyOutputLight(module, 19.099, 110.533);
+		SanguinePolyOutputLight* lightOutput2 =
+		    new SanguinePolyOutputLight(module, 19.099, 110.533);
 		addChild(lightOutput2);
 #endif
 
-		addChild(createLightCentered<TinyLight<RedGreenBlueLight>>(millimetersToPixelsVec(2.869, 113.71), module, Kitsune::LIGHT_NORMALLED2));
+		addChild(createLightCentered<TinyLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(2.869, 113.71), module, Kitsune::LIGHT_NORMALLED2));
 
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(5.988, 118.422), module, Kitsune::INPUT_VOLTAGE2));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(5.988, 118.422), module, Kitsune::INPUT_VOLTAGE2));
 
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(19.099, 118.422), module, Kitsune::OUTPUT_VOLTAGE2));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(19.099, 118.422), module, Kitsune::OUTPUT_VOLTAGE2));
 
 		// Section 3.
-		addParam(createParamCentered<Davies1900hWhiteKnob>(millimetersToPixelsVec(38.099, 11.198), module, Kitsune::PARAM_ATTENUATOR3));
-		addParam(createParamCentered<Davies1900hRedKnob>(millimetersToPixelsVec(38.099, 30.085), module, Kitsune::PARAM_OFFSET3));
-		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(millimetersToPixelsVec(38.1, 41.9), module, Kitsune::LIGHT_VOLTAGE3));
+		addParam(createParamCentered<Davies1900hWhiteKnob>(
+		    millimetersToPixelsVec(38.099, 11.198), module, Kitsune::PARAM_ATTENUATOR3));
+		addParam(createParamCentered<Davies1900hRedKnob>(
+		    millimetersToPixelsVec(38.099, 30.085), module, Kitsune::PARAM_OFFSET3));
+		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(38.1, 41.9), module, Kitsune::LIGHT_VOLTAGE3));
 
 #ifndef METAMODULE
 		SanguinePolyInputLight* lightInput3 = new SanguinePolyInputLight(module, 31.387, 48.4);
@@ -475,32 +515,43 @@ struct KitsuneWidget : SanguineModuleWidget {
 		addChild(lightOutput3);
 #endif
 
-		addChild(createLightCentered<TinyLight<RedGreenBlueLight>>(millimetersToPixelsVec(28.249, 51.176), module, Kitsune::LIGHT_NORMALLED3));
+		addChild(createLightCentered<TinyLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(28.249, 51.176), module, Kitsune::LIGHT_NORMALLED3));
 
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(31.387, 55.888), module, Kitsune::INPUT_VOLTAGE3));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(31.387, 55.888), module, Kitsune::INPUT_VOLTAGE3));
 
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(44.498, 55.888), module, Kitsune::OUTPUT_VOLTAGE3));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(44.498, 55.888), module, Kitsune::OUTPUT_VOLTAGE3));
 
 		// Section 4.
-		addParam(createParamCentered<Davies1900hBlackKnob>(millimetersToPixelsVec(38.099, 73.732), module, Kitsune::PARAM_ATTENUATOR4));
-		addParam(createParamCentered<Davies1900hRedKnob>(millimetersToPixelsVec(38.099, 92.618), module, Kitsune::PARAM_OFFSET4));
-		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(millimetersToPixelsVec(38.1, 104.433), module, Kitsune::LIGHT_VOLTAGE4));
+		addParam(createParamCentered<Davies1900hBlackKnob>(
+		    millimetersToPixelsVec(38.099, 73.732), module, Kitsune::PARAM_ATTENUATOR4));
+		addParam(createParamCentered<Davies1900hRedKnob>(
+		    millimetersToPixelsVec(38.099, 92.618), module, Kitsune::PARAM_OFFSET4));
+		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(38.1, 104.433), module, Kitsune::LIGHT_VOLTAGE4));
 
 #ifndef METAMODULE
 		SanguinePolyInputLight* lightInput4 = new SanguinePolyInputLight(module, 31.387, 110.933);
 		addChild(lightInput4);
 
-		SanguinePolyOutputLight* lightOutput4 = new SanguinePolyOutputLight(module, 44.498, 110.533);
+		SanguinePolyOutputLight* lightOutput4 =
+		    new SanguinePolyOutputLight(module, 44.498, 110.533);
 		addChild(lightOutput4);
 #endif
 
-		addChild(createLightCentered<TinyLight<RedGreenBlueLight>>(millimetersToPixelsVec(28.249, 113.71), module, Kitsune::LIGHT_NORMALLED4));
+		addChild(createLightCentered<TinyLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(28.249, 113.71), module, Kitsune::LIGHT_NORMALLED4));
 
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(31.387, 118.422), module, Kitsune::INPUT_VOLTAGE4));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(31.387, 118.422), module, Kitsune::INPUT_VOLTAGE4));
 
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(44.498, 118.422), module, Kitsune::OUTPUT_VOLTAGE4));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(44.498, 118.422), module, Kitsune::OUTPUT_VOLTAGE4));
 
-		addParam(createParamCentered<CKSS>(millimetersToPixelsVec(25.4, 102.699), module, Kitsune::PARAM_NORMALLING_MODE));
+		addParam(createParamCentered<CKSS>(
+		    millimetersToPixelsVec(25.4, 102.699), module, Kitsune::PARAM_NORMALLING_MODE));
 	}
 
 	void appendContextMenu(Menu* menu) override {
@@ -510,17 +561,17 @@ struct KitsuneWidget : SanguineModuleWidget {
 
 		menu->addChild(new MenuSeparator);
 
-		menu->addChild(createSubmenuItem("Input normalling", "",
-			[=](Menu* menu) {
-				menu->addChild(createCheckMenuItem(kitsune::normallingModes[0], "",
-					[=]() {return kitsune->normalledMode == kitsune::NORMAL_NONE; },
-					[=]() {kitsune->setNormalledMode(kitsune::NORMAL_NONE); }));
+		menu->addChild(createSubmenuItem("Input normalling", "", [=](Menu* menu) {
+			menu->addChild(createCheckMenuItem(
+			    kitsune::normallingModes[0], "",
+			    [=]() { return kitsune->normalledMode == kitsune::NORMAL_NONE; },
+			    [=]() { kitsune->setNormalledMode(kitsune::NORMAL_NONE); }));
 
-				menu->addChild(createCheckMenuItem(kitsune::normallingModes[1], "",
-					[=]() {return kitsune->normalledMode == kitsune::NORMAL_SMART; },
-					[=]() {kitsune->setNormalledMode(kitsune::NORMAL_SMART); }));
-			}
-		));
+			menu->addChild(createCheckMenuItem(
+			    kitsune::normallingModes[1], "",
+			    [=]() { return kitsune->normalledMode == kitsune::NORMAL_SMART; },
+			    [=]() { kitsune->setNormalledMode(kitsune::NORMAL_SMART); }));
+		}));
 
 #ifndef METAMODULE
 		menu->addChild(new MenuSeparator);
@@ -528,9 +579,8 @@ struct KitsuneWidget : SanguineModuleWidget {
 		if (expander && expander->model == modelDenki) {
 			menu->addChild(createMenuLabel("Denki expander already connected"));
 		} else {
-			menu->addChild(createMenuItem("Add Denki expander", "", [=]() {
-				kitsune->addExpander(modelDenki, this);
-				}));
+			menu->addChild(createMenuItem(
+			    "Add Denki expander", "", [=]() { kitsune->addExpander(modelDenki, this); }));
 		}
 #endif
 	}
