@@ -60,12 +60,18 @@ struct Werewolf : SanguineModule {
 	}
 
 	void process(const ProcessArgs& args) override {
+		bLeftInConnected = inputs[INPUT_LEFT].isConnected();
+		bRightInConnected = inputs[INPUT_RIGHT].isConnected();
+		outputsConnected[OUTPUT_LEFT] = outputs[OUTPUT_LEFT].isConnected();
+		outputsConnected[OUTPUT_RIGHT] = outputs[OUTPUT_RIGHT].isConnected();
+
 		float voltageSumLeft = 0.f;
 		float voltageSumRight = 0.f;
 		float foldSum = 0.f;
 		float gainSum = 0.f;
 
-		int channelCount = std::max(inputs[INPUT_LEFT].getChannels(), inputs[INPUT_RIGHT].getChannels());
+		int channelCount =
+		    std::max(inputs[INPUT_LEFT].getChannels(), inputs[INPUT_RIGHT].getChannels());
 
 		bool bIsLightsTurn = lightsDivider.process();
 		bool bInputsNormalled = bLeftInConnected ^ bRightInConnected;
@@ -102,7 +108,8 @@ struct Werewolf : SanguineModule {
 				} else {
 					voltageInLeft = inputs[INPUT_LEFT].getVoltage(channel) * channelGain;
 					voltageInRight = inputs[INPUT_RIGHT].getVoltage(channel) * channelGain;
-					distortStereo(voltageInLeft, voltageOutLeft, voltageInRight, voltageOutRight, channelFold);
+					distortStereo(voltageInLeft, voltageOutLeft, voltageInRight, voltageOutRight,
+					    channelFold);
 				}
 
 				if (bOutputsNormalled) {
@@ -153,13 +160,15 @@ struct Werewolf : SanguineModule {
 					lights[LIGHT_EYE_2 + 1].setBrightnessSmooth(0.f, sampleTime);
 					lights[LIGHT_EYE_2 + 2].setBrightnessSmooth(0.f, sampleTime);
 				} else {
-					lights[LIGHT_EYE_2].setBrightnessSmooth(math::rescale(voltageSumRight, 0.f, 5.f, 0.f, 1.f), sampleTime);
+					lights[LIGHT_EYE_2].setBrightnessSmooth(
+					    math::rescale(voltageSumRight, 0.f, 5.f, 0.f, 1.f), sampleTime);
 					lights[LIGHT_EYE_2 + 1].setBrightnessSmooth(0.f, sampleTime);
 					lights[LIGHT_EYE_2 + 2].setBrightnessSmooth(0.f, sampleTime);
 				}
 
 				lights[LIGHT_GAIN].setBrightnessSmooth(0.f, sampleTime);
-				lights[LIGHT_GAIN + 1].setBrightnessSmooth(math::rescale(gainSum, 0.f, 20.f, 0.f, 1.f), sampleTime);
+				lights[LIGHT_GAIN + 1].setBrightnessSmooth(
+				    math::rescale(gainSum, 0.f, 20.f, 0.f, 1.f), sampleTime);
 				lights[LIGHT_GAIN + 2].setBrightnessSmooth(0.f, sampleTime);
 
 				float rescaledLight = math::rescale(foldSum, 0.f, 10.f, 0.f, 1.f);
@@ -167,7 +176,8 @@ struct Werewolf : SanguineModule {
 				lights[LIGHT_FOLD + 1].setBrightnessSmooth(rescaledLight, sampleTime);
 				lights[LIGHT_FOLD + 2].setBrightnessSmooth(0.f, sampleTime);
 			} else {
-				float rescaledLight = math::rescale(voltageSumLeft / channelCount, 0.f, 5.f, 0.f, 1.f);
+				float rescaledLight =
+				    math::rescale(voltageSumLeft / channelCount, 0.f, 5.f, 0.f, 1.f);
 				lights[LIGHT_EYE_1].setBrightnessSmooth(0.f, sampleTime);
 				lights[LIGHT_EYE_1 + 1].setBrightnessSmooth(0.f, sampleTime);
 				lights[LIGHT_EYE_1 + 2].setBrightnessSmooth(rescaledLight, sampleTime);
@@ -176,7 +186,8 @@ struct Werewolf : SanguineModule {
 					lights[LIGHT_EYE_2 + 1].setBrightnessSmooth(0.f, sampleTime);
 					lights[LIGHT_EYE_2 + 2].setBrightnessSmooth(rescaledLight, sampleTime);
 				} else {
-					rescaledLight = math::rescale(voltageSumRight / channelCount, 0.f, 5.f, 0.f, 1.f);
+					rescaledLight =
+					    math::rescale(voltageSumRight / channelCount, 0.f, 5.f, 0.f, 1.f);
 					lights[LIGHT_EYE_2].setBrightnessSmooth(0.f, sampleTime);
 					lights[LIGHT_EYE_2 + 1].setBrightnessSmooth(0.f, sampleTime);
 					lights[LIGHT_EYE_2 + 2].setBrightnessSmooth(rescaledLight, sampleTime);
@@ -216,7 +227,7 @@ struct Werewolf : SanguineModule {
 	}
 
 	inline void distortStereo(const float& inVoltageLeft, float& outVoltageLeft,
-		const float& inVoltageRight, float& outVoltageRight, const float fold) {
+	    const float& inVoltageRight, float& outVoltageRight, const float fold) {
 		outVoltageLeft = inVoltageLeft;
 		outVoltageRight = inVoltageRight;
 
@@ -267,29 +278,6 @@ struct Werewolf : SanguineModule {
 		}
 	}
 
-	void onPortChange(const PortChangeEvent& e) override {
-		switch (e.type) {
-		case Port::INPUT:
-			switch (e.portId) {
-			case INPUT_LEFT:
-				bLeftInConnected = e.connecting;
-				break;
-
-			case INPUT_RIGHT:
-				bRightInConnected = e.connecting;
-				break;
-
-			default:
-				break;
-			}
-			break;
-
-		case Port::OUTPUT:
-			outputsConnected[e.portId] = e.connecting;
-			break;
-		}
-	}
-
 	void onAdd(const AddEvent& e) override {
 		jitteredLightsFrequency = kLightsFrequency + (getId() % kLightsFrequency);
 		lightsDivider.setDivision(jitteredLightsFrequency);
@@ -312,24 +300,36 @@ struct WerewolfWidget : SanguineModuleWidget {
 		// TODO: Cable detection options should be handled by the main module!
 		bShowSanguineOptions = false;
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(22.879, 39.583), module, Werewolf::LIGHT_EYE_1));
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(38.602, 39.583), module, Werewolf::LIGHT_EYE_2));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(22.879, 39.583), module, Werewolf::LIGHT_EYE_1));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(38.602, 39.583), module, Werewolf::LIGHT_EYE_2));
 
-		addParam(createParamCentered<BefacoTinyKnobRed>(millimetersToPixelsVec(11.947, 88.26), module, Werewolf::PARAM_GAIN));
+		addParam(createParamCentered<BefacoTinyKnobRed>(
+		    millimetersToPixelsVec(11.947, 88.26), module, Werewolf::PARAM_GAIN));
 
-		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(millimetersToPixelsVec(20.026, 83.56), module, Werewolf::LIGHT_GAIN));
-		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(millimetersToPixelsVec(40.948, 83.56), module, Werewolf::LIGHT_FOLD));
+		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(20.026, 83.56), module, Werewolf::LIGHT_GAIN));
+		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(40.948, 83.56), module, Werewolf::LIGHT_FOLD));
 
-		addParam(createParamCentered<BefacoTinyKnobBlack>(millimetersToPixelsVec(49.008, 88.26), module, Werewolf::PARAM_FOLD));
+		addParam(createParamCentered<BefacoTinyKnobBlack>(
+		    millimetersToPixelsVec(49.008, 88.26), module, Werewolf::PARAM_FOLD));
 
-		addInput(createInputCentered<BananutPurplePoly>(millimetersToPixelsVec(23.04, 98.047), module, Werewolf::INPUT_GAIN));
-		addInput(createInputCentered<BananutPurplePoly>(millimetersToPixelsVec(37.814, 98.047), module, Werewolf::INPUT_FOLD));
+		addInput(createInputCentered<BananutPurplePoly>(
+		    millimetersToPixelsVec(23.04, 98.047), module, Werewolf::INPUT_GAIN));
+		addInput(createInputCentered<BananutPurplePoly>(
+		    millimetersToPixelsVec(37.814, 98.047), module, Werewolf::INPUT_FOLD));
 
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(9.866, 112.894), module, Werewolf::INPUT_LEFT));
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(21.771, 112.894), module, Werewolf::INPUT_RIGHT));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(9.866, 112.894), module, Werewolf::INPUT_LEFT));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(21.771, 112.894), module, Werewolf::INPUT_RIGHT));
 
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(39.083, 112.894), module, Werewolf::OUTPUT_LEFT));
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(50.988, 112.894), module, Werewolf::OUTPUT_RIGHT));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(39.083, 112.894), module, Werewolf::OUTPUT_LEFT));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(50.988, 112.894), module, Werewolf::OUTPUT_RIGHT));
 
 #ifndef METAMODULE
 		SanguinePolyInputLight* inLight = new SanguinePolyInputLight(module, 15.819, 106.451);
