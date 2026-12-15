@@ -80,7 +80,8 @@ struct Dungeon : SanguineModule {
 
 	Dungeon() {
 		config(PARAMS_COUNT, INPUTS_COUNT, OUTPUTS_COUNT, LIGHTS_COUNT);
-		configSwitch(PARAM_MODE, 0.f, 2.f, 0.f, "Mode", { "Sample and hold", "Track and hold", "Hold and track" });
+		configSwitch(PARAM_MODE, 0.f, 2.f, 0.f, "Mode",
+		    {"Sample and hold", "Track and hold", "Hold and track"});
 
 		configButton(PARAM_TRIGGER, "Trigger");
 
@@ -92,7 +93,7 @@ struct Dungeon : SanguineModule {
 			}
 		};
 		configParam<SlewQuantity>(PARAM_SLEW, dungeon::kMinSlew, dungeon::kMaxSlew,
-			dungeon::kMinSlew, "Slew", " ms/V", 2, 1000);
+		    dungeon::kMinSlew, "Slew", " ms/V", 2, 1000);
 		configInput(INPUT_SLEW, "Slew CV");
 
 		configInput(INPUT_CLOCK, "Clock");
@@ -201,7 +202,8 @@ struct Dungeon : SanguineModule {
 			outputs[OUTPUT_VOLTAGE].setVoltage(engine.sampleFilter.process(inVoltage, slewDelta));
 		}
 
-		lights[LIGHT_TRIGGER].setBrightnessSmooth(engine.isTriggered * kSanguineButtonLightValue, args.sampleTime);
+		lights[LIGHT_TRIGGER].setBrightnessSmooth(
+		    engine.isTriggered * kSanguineButtonLightValue, args.sampleTime);
 
 		if (lightsDivider.process()) {
 			moduleMode = ModuleModes(params[PARAM_MODE].getValue());
@@ -211,10 +213,13 @@ struct Dungeon : SanguineModule {
 
 			if (!bInSlewConnected) {
 				lights[LIGHT_SLEW].setBrightnessSmooth(0.f, sampleTime);
-				lights[LIGHT_SLEW + 1].setBrightnessSmooth(math::rescale(
-					params[PARAM_SLEW].getValue(), dungeon::kMinSlew, dungeon::kMaxSlew, 0.f, 1.f), sampleTime);
+				lights[LIGHT_SLEW + 1].setBrightnessSmooth(
+				    math::rescale(params[PARAM_SLEW].getValue(), dungeon::kMinSlew,
+				        dungeon::kMaxSlew, 0.f, 1.f),
+				    sampleTime);
 			} else {
-				float rescaledLight = math::rescale(inputs[INPUT_SLEW].getVoltage(), 0.f, 5.f, 0.f, 1.f);
+				float rescaledLight =
+				    math::rescale(inputs[INPUT_SLEW].getVoltage(), 0.f, 5.f, 0.f, 1.f);
 				lights[LIGHT_SLEW].setBrightnessSmooth(rescaledLight, sampleTime);
 				lights[LIGHT_SLEW + 1].setBrightnessSmooth(-rescaledLight, sampleTime);
 			}
@@ -222,28 +227,28 @@ struct Dungeon : SanguineModule {
 #ifndef METAMODULE
 			if (inVoltage >= 1.f) {
 				outerMoon = dungeon::moonColors[2].outerColor;
-				innerMoon.r = math::rescale(inVoltage, 1.f, 5.f, dungeon::moonColors[2].outerColor.r,
-					dungeon::moonColors[2].innerColor.r);
-				innerMoon.g = math::rescale(inVoltage, 1.f, 5.f, dungeon::moonColors[2].outerColor.g,
-					dungeon::moonColors[2].innerColor.g);
-				innerMoon.b = math::rescale(inVoltage, 1.f, 5.f, dungeon::moonColors[2].outerColor.b,
-					dungeon::moonColors[2].innerColor.b);
+				innerMoon.r = math::rescale(inVoltage, 1.f, 5.f,
+				    dungeon::moonColors[2].outerColor.r, dungeon::moonColors[2].innerColor.r);
+				innerMoon.g = math::rescale(inVoltage, 1.f, 5.f,
+				    dungeon::moonColors[2].outerColor.g, dungeon::moonColors[2].innerColor.g);
+				innerMoon.b = math::rescale(inVoltage, 1.f, 5.f,
+				    dungeon::moonColors[2].outerColor.b, dungeon::moonColors[2].innerColor.b);
 			} else if (inVoltage >= -0.99f && inVoltage <= 0.99f) {
 				outerMoon = dungeon::moonColors[1].outerColor;
-				innerMoon.r = math::rescale(inVoltage, -0.99f, 0.99f, dungeon::moonColors[1].outerColor.r,
-					dungeon::moonColors[1].innerColor.r);
-				innerMoon.g = math::rescale(inVoltage, -0.99f, 0.99f, dungeon::moonColors[1].outerColor.g,
-					dungeon::moonColors[1].innerColor.g);
-				innerMoon.b = math::rescale(inVoltage, -0.99f, 0.99f, dungeon::moonColors[1].outerColor.b,
-					dungeon::moonColors[1].innerColor.b);
+				innerMoon.r = math::rescale(inVoltage, -0.99f, 0.99f,
+				    dungeon::moonColors[1].outerColor.r, dungeon::moonColors[1].innerColor.r);
+				innerMoon.g = math::rescale(inVoltage, -0.99f, 0.99f,
+				    dungeon::moonColors[1].outerColor.g, dungeon::moonColors[1].innerColor.g);
+				innerMoon.b = math::rescale(inVoltage, -0.99f, 0.99f,
+				    dungeon::moonColors[1].outerColor.b, dungeon::moonColors[1].innerColor.b);
 			} else {
 				outerMoon = dungeon::moonColors[0].outerColor;
-				innerMoon.r = math::rescale(inVoltage, -1.f, -5.f, dungeon::moonColors[0].outerColor.r,
-					dungeon::moonColors[0].innerColor.r);
-				innerMoon.g = math::rescale(inVoltage, -1.f, -5.f, dungeon::moonColors[0].outerColor.g,
-					dungeon::moonColors[0].innerColor.g);
-				innerMoon.b = math::rescale(inVoltage, -1.f, -5.f, dungeon::moonColors[0].outerColor.b,
-					dungeon::moonColors[0].innerColor.b);
+				innerMoon.r = math::rescale(inVoltage, -1.f, -5.f,
+				    dungeon::moonColors[0].outerColor.r, dungeon::moonColors[0].innerColor.r);
+				innerMoon.g = math::rescale(inVoltage, -1.f, -5.f,
+				    dungeon::moonColors[0].outerColor.g, dungeon::moonColors[0].innerColor.g);
+				innerMoon.b = math::rescale(inVoltage, -1.f, -5.f,
+				    dungeon::moonColors[0].outerColor.b, dungeon::moonColors[0].innerColor.b);
 			}
 #else
 			if (inVoltage >= 1.f) {
@@ -329,9 +334,6 @@ struct DungeonWidget : SanguineModuleWidget {
 
 		addScrews(SCREW_ALL);
 
-		// TODO: Cable detection options should be handled by the main module!
-		bShowSanguineOptions = false;
-
 		FramebufferWidget* dungeonFrameBuffer = new FramebufferWidget();
 		addChild(dungeonFrameBuffer);
 
@@ -340,42 +342,55 @@ struct DungeonWidget : SanguineModuleWidget {
 		moonLight->box.pos = millimetersToPixelsVec(3.361, 27.351);
 		moonLight->module = module;
 		moonLight->setSvg(Svg::load(asset::plugin(pluginInstance, "res/dungeon_moon_light.svg")));
-		moonLight->svgGradient = Svg::load(asset::plugin(pluginInstance, "res/dungeon_moon_gradient.svg"));
+		moonLight->svgGradient =
+		    Svg::load(asset::plugin(pluginInstance, "res/dungeon_moon_gradient.svg"));
 		moonLight->haloRadiusFactor = 2.1f;
 		dungeonFrameBuffer->addChild(moonLight);
 #else
-		addChild(createLightCentered<LargeLight<RedGreenBlueLight>>(millimetersToPixelsVec(36.76, 55.256), module,
-			Dungeon::LIGHT_VOLTAGE));
+		addChild(createLightCentered<LargeLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(36.76, 55.256), module, Dungeon::LIGHT_VOLTAGE));
 #endif
 
-		addParam(createParamCentered<CKD6>(millimetersToPixelsVec(62.386, 12.334), module, Dungeon::PARAM_TRIGGER));
-		addChild(createLightCentered<CKD6Light<RedLight>>(millimetersToPixelsVec(62.386, 12.334), module, Dungeon::LIGHT_TRIGGER));
+		addParam(createParamCentered<CKD6>(
+		    millimetersToPixelsVec(62.386, 12.334), module, Dungeon::PARAM_TRIGGER));
+		addChild(createLightCentered<CKD6Light<RedLight>>(
+		    millimetersToPixelsVec(62.386, 12.334), module, Dungeon::LIGHT_TRIGGER));
 
-		addParam(createParamCentered<BefacoTinyKnobRed>(millimetersToPixelsVec(10.027, 12.334), module, Dungeon::PARAM_MODE));
+		addParam(createParamCentered<BefacoTinyKnobRed>(
+		    millimetersToPixelsVec(10.027, 12.334), module, Dungeon::PARAM_MODE));
 
-		SanguineTinyNumericDisplay* displayMode = new SanguineTinyNumericDisplay(2, module, 35.56, 16.934);
+		SanguineTinyNumericDisplay* displayMode =
+		    new SanguineTinyNumericDisplay(2, module, 35.56, 16.934);
 		displayMode->displayType = DISPLAY_STRING;
 		dungeonFrameBuffer->addChild(displayMode);
 		displayMode->fallbackString = dungeon::modeLabels[0];
 
-		addParam(createLightParamCentered<VCVLightSlider<GreenRedLight>>(millimetersToPixelsVec(36.76, 73.316), module,
-			Dungeon::PARAM_SLEW, Dungeon::LIGHT_SLEW));
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(36.76, 95.874), module, Dungeon::INPUT_SLEW));
+		addParam(createLightParamCentered<VCVLightSlider<GreenRedLight>>(
+		    millimetersToPixelsVec(36.76, 73.316), module, Dungeon::PARAM_SLEW,
+		    Dungeon::LIGHT_SLEW));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(36.76, 95.874), module, Dungeon::INPUT_SLEW));
 
-		addInput(createInputCentered<BananutGreen>(millimetersToPixelsVec(8.762, 100.733), module, Dungeon::INPUT_CLOCK));
-		addInput(createInputCentered<BananutGreen>(millimetersToPixelsVec(8.762, 116.011), module, Dungeon::INPUT_VOLTAGE));
+		addInput(createInputCentered<BananutGreen>(
+		    millimetersToPixelsVec(8.762, 100.733), module, Dungeon::INPUT_CLOCK));
+		addInput(createInputCentered<BananutGreen>(
+		    millimetersToPixelsVec(8.762, 116.011), module, Dungeon::INPUT_VOLTAGE));
 
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(62.386, 100.733), module, Dungeon::OUTPUT_NOISE));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(62.386, 116.011), module, Dungeon::OUTPUT_VOLTAGE));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(62.386, 100.733), module, Dungeon::OUTPUT_NOISE));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(62.386, 116.011), module, Dungeon::OUTPUT_VOLTAGE));
 
 #ifndef METAMODULE
-		SanguineStaticRGBLight* clockLight = new SanguineStaticRGBLight(module, "res/clock_lit.svg", 8.762, 93.246, true, kSanguineYellowLight);
+		SanguineStaticRGBLight* clockLight = new SanguineStaticRGBLight(
+		    module, "res/clock_lit.svg", 8.762, 93.246, true, kSanguineYellowLight);
 		addChild(clockLight);
 
 		SanguineMonoInputLight* inLight = new SanguineMonoInputLight(module, 8.762, 108.611);
 		addChild(inLight);
 
-		SanguineStaticRGBLight* noiseLight = new SanguineStaticRGBLight(module, "res/noise_lit.svg", 62.386, 93.246, true, kSanguineYellowLight);
+		SanguineStaticRGBLight* noiseLight = new SanguineStaticRGBLight(
+		    module, "res/noise_lit.svg", 62.386, 93.246, true, kSanguineYellowLight);
 		addChild(noiseLight);
 
 		SanguineMonoOutputLight* outLight = new SanguineMonoOutputLight(module, 62.386, 108.311);
@@ -384,7 +399,8 @@ struct DungeonWidget : SanguineModuleWidget {
 		SanguineBloodLogoLight* bloodLight = new SanguineBloodLogoLight(module, 25.796, 109.702);
 		addChild(bloodLight);
 
-		SanguineMonstersLogoLight* monstersLight = new SanguineMonstersLogoLight(module, 38.928, 116.658);
+		SanguineMonstersLogoLight* monstersLight =
+		    new SanguineMonstersLogoLight(module, 38.928, 116.658);
 		addChild(monstersLight);
 #endif
 
@@ -406,21 +422,23 @@ struct DungeonWidget : SanguineModuleWidget {
 
 		menu->addChild(new MenuSeparator);
 
-		menu->addChild(createSubmenuItem("Options", "",
-			[=](Menu* menu) {
-				menu->addChild(createCheckMenuItem("Store held voltage in patch", "",
-					[=]() {return module->bStoreVoltageInPatch; },
-					[=]() {module->bStoreVoltageInPatch = !module->bStoreVoltageInPatch; }));
+		menu->addChild(createSubmenuItem("Options", "", [=](Menu* menu) {
+			menu->addChild(createCheckMenuItem(
+			    "Store held voltage in patch", "", [=]() { return module->bStoreVoltageInPatch; },
+			    [=]() { module->bStoreVoltageInPatch = !module->bStoreVoltageInPatch; }));
 
 #ifndef METAMODULE
-				menu->addChild(new MenuSeparator);
+			menu->addChild(new MenuSeparator);
 
-				menu->addChild(createCheckMenuItem("Draw moon halo", "",
-					[=]() { return module->haloType == HALO_CIRCULAR ? true : false; },
-					[=]() { module->haloType == HALO_CIRCULAR ? module->haloType = HALO_NONE : module->haloType = HALO_CIRCULAR; }));
+			menu->addChild(createCheckMenuItem(
+			    "Draw moon halo", "",
+			    [=]() { return module->haloType == HALO_CIRCULAR ? true : false; },
+			    [=]() {
+				    module->haloType == HALO_CIRCULAR ? module->haloType = HALO_NONE
+				                                      : module->haloType = HALO_CIRCULAR;
+			    }));
 #endif
-			}
-		));
+		}));
 	}
 };
 
