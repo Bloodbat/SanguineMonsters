@@ -1,7 +1,7 @@
+#include "oubliette.hpp"
 #include "plugin.hpp"
 #include "sanguinecomponents.hpp"
 #include "sanguinehelpers.hpp"
-#include "oubliette.hpp"
 
 using namespace sanguineCommonCode;
 
@@ -48,8 +48,6 @@ struct OublietteWidget : SanguineModuleWidget {
 
 		addScrews(SCREW_ALL);
 
-		bShowSanguineOptions = false;
-
 		static const float xBase = 6.012;
 		static const float xDelta = 9.539;
 
@@ -66,10 +64,12 @@ struct OublietteWidget : SanguineModuleWidget {
 
 		for (int y = 0; y < kMaxPortsPerColumn; ++y) {
 			for (int x = 0; x < kMaxPortsPerRow; ++x) {
-				addInput(createInputCentered<BananutGreen>(millimetersToPixelsVec(currentX, currentInputsY),
-					module, Oubliette::INPUT_NULL + x + (y * kMaxPortsPerColumn)));
-				addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(currentX, currentOutputsY),
-					module, Oubliette::OUTPUT_NULL + x + (y * kMaxPortsPerColumn)));
+				addInput(createInputCentered<BananutGreen>(
+				    millimetersToPixelsVec(currentX, currentInputsY), module,
+				    Oubliette::INPUT_NULL + x + (y * kMaxPortsPerColumn)));
+				addOutput(createOutputCentered<BananutRed>(
+				    millimetersToPixelsVec(currentX, currentOutputsY), module,
+				    Oubliette::OUTPUT_NULL + x + (y * kMaxPortsPerColumn)));
 				currentX += xDelta;
 			}
 			currentX = xBase;
