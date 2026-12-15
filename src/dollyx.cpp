@@ -43,13 +43,14 @@ struct DollyX : SanguineModule {
 			int componentOffset = submodule + 1;
 
 			configSwitch(PARAM_CHANNELS1 + submodule, 1.f, PORT_MAX_CHANNELS, PORT_MAX_CHANNELS,
-				string::f("Clone count %d", componentOffset), dollyx::numberLabels16);
+			    string::f("Clone count %d", componentOffset), dollyx::numberLabels16);
 
 			configOutput(OUTPUT_POLYOUT_1 + submodule, string::f("Cloned %d", componentOffset));
 
 			configInput(INPUT_MONO_IN1 + submodule, string::f("Mono %d", componentOffset));
 
-			configInput(INPUT_CHANNELS1_CV + submodule, string::f("Channels CV %d", componentOffset));
+			configInput(
+			    INPUT_CHANNELS1_CV + submodule, string::f("Channels CV %d", componentOffset));
 		}
 
 		init();
@@ -77,7 +78,8 @@ struct DollyX : SanguineModule {
 
 	int getChannelCloneCount(const int section) {
 		if (inputs[INPUT_CHANNELS1_CV + section].isConnected()) {
-			float inputValue = math::clamp(inputs[INPUT_CHANNELS1_CV + section].getVoltage(), 0.f, 10.f);
+			float inputValue =
+			    math::clamp(inputs[INPUT_CHANNELS1_CV + section].getVoltage(), 0.f, 10.f);
 			int steps = static_cast<int>(rescale(inputValue, 0.f, 10.f, 1.f, 16.f));
 			return steps;
 		} else {
@@ -122,59 +124,70 @@ struct DollyXWidget : SanguineModuleWidget {
 
 		addScrews(SCREW_ALL);
 
-		// TODO: Cable detection options should be handled by the main module!
-		bShowSanguineOptions = false;
-
 		FramebufferWidget* dollyFrameBuffer = new FramebufferWidget();
 		addChild(dollyFrameBuffer);
 
 		// Section 1
-		SanguineLedNumberDisplay* displayCloner1 = new SanguineLedNumberDisplay(2, module, 13.713, 24.498);
+		SanguineLedNumberDisplay* displayCloner1 =
+		    new SanguineLedNumberDisplay(2, module, 13.713, 24.498);
 		dollyFrameBuffer->addChild(displayCloner1);
 		displayCloner1->fallbackNumber = 16;
 
-		addParam(createParamCentered<BefacoTinyKnobRed>(millimetersToPixelsVec(29.945, 24.543), module, DollyX::PARAM_CHANNELS1));
+		addParam(createParamCentered<BefacoTinyKnobRed>(
+		    millimetersToPixelsVec(29.945, 24.543), module, DollyX::PARAM_CHANNELS1));
 
 #ifndef METAMODULE
-		SanguineStaticRGBLight* amalgamLight1 = new SanguineStaticRGBLight(module, "res/amalgam_light.svg", 13.713, 36.856, true, kSanguineBlueLight);
+		SanguineStaticRGBLight* amalgamLight1 = new SanguineStaticRGBLight(
+		    module, "res/amalgam_light.svg", 13.713, 36.856, true, kSanguineBlueLight);
 		addChild(amalgamLight1);
 
 		SanguineMonoInputLight* inMonoLight1 = new SanguineMonoInputLight(module, 9.871, 49.743);
 		addChild(inMonoLight1);
 
-		SanguinePolyOutputLight* outPolyLight1 = new SanguinePolyOutputLight(module, 30.769, 49.743);
+		SanguinePolyOutputLight* outPolyLight1 =
+		    new SanguinePolyOutputLight(module, 30.769, 49.743);
 		addChild(outPolyLight1);
 #endif
 
-		addInput(createInputCentered<BananutBlack>(millimetersToPixelsVec(29.945, 36.856), module, DollyX::INPUT_CHANNELS1_CV));
+		addInput(createInputCentered<BananutBlack>(
+		    millimetersToPixelsVec(29.945, 36.856), module, DollyX::INPUT_CHANNELS1_CV));
 
-		addInput(createInputCentered<BananutGreen>(millimetersToPixelsVec(9.871, 56.666), module, DollyX::INPUT_MONO_IN1));
+		addInput(createInputCentered<BananutGreen>(
+		    millimetersToPixelsVec(9.871, 56.666), module, DollyX::INPUT_MONO_IN1));
 
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(30.769, 56.666), module, DollyX::OUTPUT_POLYOUT_1));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(30.769, 56.666), module, DollyX::OUTPUT_POLYOUT_1));
 
 		// Section 2
-		SanguineLedNumberDisplay* displayCloner2 = new SanguineLedNumberDisplay(2, module, 13.713, 79.168);
+		SanguineLedNumberDisplay* displayCloner2 =
+		    new SanguineLedNumberDisplay(2, module, 13.713, 79.168);
 		dollyFrameBuffer->addChild(displayCloner2);
 		displayCloner2->fallbackNumber = 16;
 
-		addParam(createParamCentered<BefacoTinyKnobBlack>(millimetersToPixelsVec(29.945, 79.214), module, DollyX::PARAM_CHANNELS2));
+		addParam(createParamCentered<BefacoTinyKnobBlack>(
+		    millimetersToPixelsVec(29.945, 79.214), module, DollyX::PARAM_CHANNELS2));
 
 #ifndef METAMODULE
-		SanguineStaticRGBLight* amalgamLight2 = new SanguineStaticRGBLight(module, "res/amalgam_light.svg", 13.713, 91.526, true, kSanguineBlueLight);
+		SanguineStaticRGBLight* amalgamLight2 = new SanguineStaticRGBLight(
+		    module, "res/amalgam_light.svg", 13.713, 91.526, true, kSanguineBlueLight);
 		addChild(amalgamLight2);
 
 		SanguineMonoInputLight* inMonoLight2 = new SanguineMonoInputLight(module, 9.871, 104.413);
 		addChild(inMonoLight2);
 
-		SanguinePolyOutputLight* outPolyLight2 = new SanguinePolyOutputLight(module, 30.769, 104.413);
+		SanguinePolyOutputLight* outPolyLight2 =
+		    new SanguinePolyOutputLight(module, 30.769, 104.413);
 		addChild(outPolyLight2);
 #endif
 
-		addInput(createInputCentered<BananutBlack>(millimetersToPixelsVec(29.945, 91.526), module, DollyX::INPUT_CHANNELS2_CV));
+		addInput(createInputCentered<BananutBlack>(
+		    millimetersToPixelsVec(29.945, 91.526), module, DollyX::INPUT_CHANNELS2_CV));
 
-		addInput(createInputCentered<BananutGreen>(millimetersToPixelsVec(9.871, 111.337), module, DollyX::INPUT_MONO_IN2));
+		addInput(createInputCentered<BananutGreen>(
+		    millimetersToPixelsVec(9.871, 111.337), module, DollyX::INPUT_MONO_IN2));
 
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(30.769, 111.337), module, DollyX::OUTPUT_POLYOUT_2));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(30.769, 111.337), module, DollyX::OUTPUT_POLYOUT_2));
 
 		if (module) {
 			displayCloner1->values.numberValue = (&module->cloneCounts[0]);
