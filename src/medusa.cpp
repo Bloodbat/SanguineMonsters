@@ -30,9 +30,6 @@ struct Medusa : SanguineModule {
 
 	dsp::ClockDivider lightsDivider;
 
-	bool inputsConnected[medusa::kMaxPorts] = {};
-	bool outputsConnected[medusa::kMaxPorts] = {};
-
 	float* inVoltages = nullptr;
 
 	Medusa() {
@@ -52,7 +49,7 @@ struct Medusa : SanguineModule {
 		bool bIsLightsTurn = lightsDivider.process();
 
 		for (int port = 0; port < medusa::kMaxPorts; ++port) {
-			if (inputsConnected[port]) {
+			if (inputs[port].isConnected()) {
 				channelCount = inputs[INPUT_VOLTAGE + port].getChannels();
 
 				inVoltages = inputs[INPUT_VOLTAGE + port].getVoltages(0);
@@ -66,7 +63,7 @@ struct Medusa : SanguineModule {
 
 			portPalettes[port] = lastPalette;
 
-			if (outputsConnected[port]) {
+			if (outputs[port].isConnected()) {
 				outputs[port].setChannels(channelCount);
 
 				outputs[OUTPUT_VOLTAGE + port].writeVoltages(inVoltages);
@@ -78,18 +75,13 @@ struct Medusa : SanguineModule {
 
 			for (int port = 0; port < medusa::kMaxPorts; ++port) {
 				int currentLight = LIGHT_NORMALLED_PORT + port * 3;
-				lights[currentLight].setBrightnessSmooth(medusa::paletteLights[portPalettes[port]].red, sampleTime);
-				lights[currentLight + 1].setBrightnessSmooth(medusa::paletteLights[portPalettes[port]].green, sampleTime);
-				lights[currentLight + 2].setBrightnessSmooth(medusa::paletteLights[portPalettes[port]].blue, sampleTime);
+				lights[currentLight].setBrightnessSmooth(
+				    medusa::paletteLights[portPalettes[port]].red, sampleTime);
+				lights[currentLight + 1].setBrightnessSmooth(
+				    medusa::paletteLights[portPalettes[port]].green, sampleTime);
+				lights[currentLight + 2].setBrightnessSmooth(
+				    medusa::paletteLights[portPalettes[port]].blue, sampleTime);
 			}
-		}
-	}
-
-	void onPortChange(const PortChangeEvent& e) override {
-		if (e.type == Port::INPUT) {
-			inputsConnected[e.portId] = e.connecting;
-		} else {
-			outputsConnected[e.portId] = e.connecting;
 		}
 	}
 
@@ -137,13 +129,15 @@ struct MedusaWidget : SanguineModuleWidget {
 		SanguinePolyInputLight* lightInput4 = new SanguinePolyInputLight(module, 112.535, 22.162);
 		addChild(lightInput4);
 
-		SanguinePolyOutputLight* lightOutput4 = new SanguinePolyOutputLight(module, 129.041, 22.162);
+		SanguinePolyOutputLight* lightOutput4 =
+		    new SanguinePolyOutputLight(module, 129.041, 22.162);
 		addChild(lightOutput4);
 
 		SanguineBloodLogoLight* bloodLight = new SanguineBloodLogoLight(module, 58.816, 110.201);
 		addChild(bloodLight);
 
-		SanguineMonstersLogoLight* monstersLight = new SanguineMonstersLogoLight(module, 71.948, 117.156);
+		SanguineMonstersLogoLight* monstersLight =
+		    new SanguineMonstersLogoLight(module, 71.948, 117.156);
 		addChild(monstersLight);
 #endif
 
@@ -160,21 +154,24 @@ struct MedusaWidget : SanguineModuleWidget {
 		createComponentColumn(10, 112.535, 129.041, 120.794, 22);
 	}
 
-	void createComponentColumn(const int componentCount, const float inputsX,
-		const float outputsX, const float lightsX, const int componentOffset) {
+	void createComponentColumn(const int componentCount, const float inputsX, const float outputsX,
+	    const float lightsX, const int componentOffset) {
 		static const float yDelta = 9.827;
 
 		float currentPortY = 29.326;
 		float currentLightY = 29.326;
 
 		for (int component = 0; component < componentCount; ++component) {
-			addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(inputsX, currentPortY),
-				module, Medusa::INPUT_VOLTAGE + componentOffset + component));
-			addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(outputsX, currentPortY),
-				module, Medusa::OUTPUT_VOLTAGE + componentOffset + component));
+			addInput(
+			    createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(inputsX, currentPortY),
+			        module, Medusa::INPUT_VOLTAGE + componentOffset + component));
+			addOutput(
+			    createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(outputsX, currentPortY),
+			        module, Medusa::OUTPUT_VOLTAGE + componentOffset + component));
 
-			addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(millimetersToPixelsVec(lightsX, currentLightY),
-				module, (Medusa::LIGHT_NORMALLED_PORT + component + componentOffset) * 3));
+			addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(
+			    millimetersToPixelsVec(lightsX, currentLightY), module,
+			    (Medusa::LIGHT_NORMALLED_PORT + component + componentOffset) * 3));
 
 			currentPortY += yDelta;
 			currentLightY += yDelta;
