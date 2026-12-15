@@ -99,10 +99,14 @@ struct Bukavac : SanguineModule {
 		configParam(PARAM_PERLIN_AMP, 1.f, 13.f, 1.f, "Perlin noise amplifier");
 		configParam(PARAM_PERLIN_AMP_CV, -1.f, 1.f, 0.f, "Perlin amplifier CV");
 
-		configParam(PARAM_PERLIN_WEIGHT0, 0.f, 1.f, 0.25f, "Perlin noise first octave weight", "%", 0.f, 100.f);
-		configParam(PARAM_PERLIN_WEIGHT1, 0.f, 1.f, 0.25f, "Perlin noise second octave weight", "%", 0.f, 100.f);
-		configParam(PARAM_PERLIN_WEIGHT2, 0.f, 1.f, 0.25f, "Perlin noise third octave weight", "%", 0.f, 100.f);
-		configParam(PARAM_PERLIN_WEIGHT3, 0.f, 1.f, 0.25f, "Perlin noise fourth octave weight", "%", 0.f, 100.f);
+		configParam(PARAM_PERLIN_WEIGHT0, 0.f, 1.f, 0.25f, "Perlin noise first octave weight", "%",
+		    0.f, 100.f);
+		configParam(PARAM_PERLIN_WEIGHT1, 0.f, 1.f, 0.25f, "Perlin noise second octave weight", "%",
+		    0.f, 100.f);
+		configParam(PARAM_PERLIN_WEIGHT2, 0.f, 1.f, 0.25f, "Perlin noise third octave weight", "%",
+		    0.f, 100.f);
+		configParam(PARAM_PERLIN_WEIGHT3, 0.f, 1.f, 0.25f, "Perlin noise fourth octave weight", "%",
+		    0.f, 100.f);
 
 		configOutput(OUTPUT_PERLIN_NOISE0, "Perlin noise first octave");
 		configOutput(OUTPUT_PERLIN_NOISE1, "Perlin noise second octave");
@@ -193,7 +197,7 @@ struct Bukavac : SanguineModule {
 		}
 
 		if (bPerlinMixConnected || perlinOctavesConnected[0] || perlinOctavesConnected[1] ||
-			perlinOctavesConnected[2] || perlinOctavesConnected[3]) {
+		    perlinOctavesConnected[2] || perlinOctavesConnected[3]) {
 			if (currentPerlinTime > bukavac::kMaxTime) {
 				currentPerlinTime = 0;
 			}
@@ -204,19 +208,22 @@ struct Bukavac : SanguineModule {
 			if (perlinControlsConnected[INPUT_PERLIN_SPEED]) {
 				float perlinSpeedVoltage = inputs[INPUT_PERLIN_SPEED].getVoltage() / 5.f;
 				float perlinSpeedVoltagePercent = params[PARAM_PERLIN_SPEED_CV].getValue();
-				perlinSpeed = getPerlinEffectiveValue(perlinSpeedVoltage, perlinSpeed, perlinSpeedVoltagePercent, 1.f, 500.f);
+				perlinSpeed = getPerlinEffectiveValue(
+				    perlinSpeedVoltage, perlinSpeed, perlinSpeedVoltagePercent, 1.f, 500.f);
 			}
 
 			float perlinAmplifier = params[PARAM_PERLIN_AMP].getValue();
 			if (perlinControlsConnected[INPUT_PERLIN_AMP]) {
 				float perlinAmplifierVoltage = inputs[INPUT_PERLIN_AMP].getVoltage() / 5.f;
 				float perlinAmplifierVoltagePercent = params[PARAM_PERLIN_AMP_CV].getValue();
-				perlinAmplifier = getPerlinEffectiveValue(perlinAmplifierVoltage, perlinAmplifier, perlinAmplifierVoltagePercent, 1.f, 13.f);
+				perlinAmplifier = getPerlinEffectiveValue(perlinAmplifierVoltage, perlinAmplifier,
+				    perlinAmplifierVoltagePercent, 1.f, 13.f);
 			}
 
 			float octaveMult = 1.0;
 			for (int octave = 0; octave < bukavac::kPerlinOctaves; ++octave) {
-				noise[octave] = perlinAmplifier * getPerlinNoise(currentPerlinTime * perlinSpeed * octaveMult);
+				noise[octave] =
+				    perlinAmplifier * getPerlinNoise(currentPerlinTime * perlinSpeed * octaveMult);
 				if (perlinOctavesConnected[octave]) {
 					outputs[OUTPUT_PERLIN_NOISE0 + octave].setVoltage(noise[octave]);
 				}
@@ -269,19 +276,23 @@ struct Bukavac : SanguineModule {
 		outputs[OUTPUT_PERLIN_NOISE_MIX].setVoltage(noiseOutMix);
 	}
 
-	float getPerlinEffectiveValue(const float& inputVoltage, const float& baseValue, const float& attenuverterValue,
-		const float& minvalue, const float& maxValue) {
-		return clamp(baseValue + ((inputVoltage * maxValue) * attenuverterValue), minvalue, maxValue);
+	float getPerlinEffectiveValue(const float& inputVoltage, const float& baseValue,
+	    const float& attenuverterValue, const float& minvalue, const float& maxValue) {
+		return clamp(
+		    baseValue + ((inputVoltage * maxValue) * attenuverterValue), minvalue, maxValue);
 	}
 };
 
 #ifndef METAMODULE
 struct SanguineCirclePortLight : SanguineStaticRGBLight {
 	SvgWidget* blackBorder;
-	SanguineCirclePortLight(Module* theModule, const float X, const float Y, bool createCentered, unsigned int newLightColor) :
-		SanguineStaticRGBLight(theModule, "res/port_circle_light.svg", X, Y, createCentered, newLightColor) {
+	SanguineCirclePortLight(Module* theModule, const float X, const float Y, bool createCentered,
+	    unsigned int newLightColor)
+	    : SanguineStaticRGBLight(
+	          theModule, "res/port_circle_light.svg", X, Y, createCentered, newLightColor) {
 		blackBorder = new SvgWidget();
-		blackBorder->setSvg(Svg::load(asset::plugin(pluginInstance, "res/port_circle_light_border.svg")));
+		blackBorder->setSvg(
+		    Svg::load(asset::plugin(pluginInstance, "res/port_circle_light_border.svg")));
 		fb->addChildBelow(blackBorder, sw);
 	};
 };
@@ -300,74 +311,104 @@ struct BukavacWidget : SanguineModuleWidget {
 
 		addScrews(SCREW_ALL);
 
-		// TODO: Tie the option to something actually useful and remove the line below!
-		bShowSanguineOptions = false;
-
 #ifndef METAMODULE
-		SanguineStaticRGBLight* speedLight = new SanguineStaticRGBLight(module, "res/speed_lit.svg", 4.199, 23.402, true, kSanguineBlueLight);
+		SanguineStaticRGBLight* speedLight = new SanguineStaticRGBLight(
+		    module, "res/speed_lit.svg", 4.199, 23.402, true, kSanguineBlueLight);
 		addChild(speedLight);
 
-		SanguineStaticRGBLight* amplifierLight = new SanguineStaticRGBLight(module, "res/amplifier_lit.svg", 4.199, 42.098, true, kSanguineBlueLight);
+		SanguineStaticRGBLight* amplifierLight = new SanguineStaticRGBLight(
+		    module, "res/amplifier_lit.svg", 4.199, 42.098, true, kSanguineBlueLight);
 		addChild(amplifierLight);
 #endif
 
-		addInput(createInputCentered<BananutBlack>(millimetersToPixelsVec(10.941, 23.402), module, Bukavac::INPUT_PERLIN_SPEED));
-		addParam(createParamCentered<BefacoTinyKnobRed>(millimetersToPixelsVec(22.484, 23.402), module, Bukavac::PARAM_PERLIN_SPEED_CV));
-		addParam(createParamCentered<Davies1900hRedKnob>(millimetersToPixelsVec(36.827, 23.402), module, Bukavac::PARAM_PERLIN_SPEED));
+		addInput(createInputCentered<BananutBlack>(
+		    millimetersToPixelsVec(10.941, 23.402), module, Bukavac::INPUT_PERLIN_SPEED));
+		addParam(createParamCentered<BefacoTinyKnobRed>(
+		    millimetersToPixelsVec(22.484, 23.402), module, Bukavac::PARAM_PERLIN_SPEED_CV));
+		addParam(createParamCentered<Davies1900hRedKnob>(
+		    millimetersToPixelsVec(36.827, 23.402), module, Bukavac::PARAM_PERLIN_SPEED));
 
-		addInput(createInputCentered<BananutBlack>(millimetersToPixelsVec(10.941, 42.098), module, Bukavac::INPUT_PERLIN_AMP));
-		addParam(createParamCentered<BefacoTinyKnobBlack>(millimetersToPixelsVec(22.484, 42.098), module, Bukavac::PARAM_PERLIN_AMP_CV));
-		addParam(createParamCentered<Davies1900hBlackKnob>(millimetersToPixelsVec(36.827, 42.098), module, Bukavac::PARAM_PERLIN_AMP));
+		addInput(createInputCentered<BananutBlack>(
+		    millimetersToPixelsVec(10.941, 42.098), module, Bukavac::INPUT_PERLIN_AMP));
+		addParam(createParamCentered<BefacoTinyKnobBlack>(
+		    millimetersToPixelsVec(22.484, 42.098), module, Bukavac::PARAM_PERLIN_AMP_CV));
+		addParam(createParamCentered<Davies1900hBlackKnob>(
+		    millimetersToPixelsVec(36.827, 42.098), module, Bukavac::PARAM_PERLIN_AMP));
 
-		addParam(createParamCentered<Trimpot>(millimetersToPixelsVec(5.376, 57.323), module, Bukavac::PARAM_PERLIN_WEIGHT0));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(17.588, 57.323), module, Bukavac::OUTPUT_PERLIN_NOISE0));
-		addParam(createParamCentered<Trimpot>(millimetersToPixelsVec(5.376, 70.387), module, Bukavac::PARAM_PERLIN_WEIGHT1));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(17.588, 70.387), module, Bukavac::OUTPUT_PERLIN_NOISE1));
-		addParam(createParamCentered<Trimpot>(millimetersToPixelsVec(40.33, 57.323), module, Bukavac::PARAM_PERLIN_WEIGHT2));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(28.132, 57.323), module, Bukavac::OUTPUT_PERLIN_NOISE2));
-		addParam(createParamCentered<Trimpot>(millimetersToPixelsVec(40.33, 70.387), module, Bukavac::PARAM_PERLIN_WEIGHT3));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(28.132, 70.387), module, Bukavac::OUTPUT_PERLIN_NOISE3));
+		addParam(createParamCentered<Trimpot>(
+		    millimetersToPixelsVec(5.376, 57.323), module, Bukavac::PARAM_PERLIN_WEIGHT0));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(17.588, 57.323), module, Bukavac::OUTPUT_PERLIN_NOISE0));
+		addParam(createParamCentered<Trimpot>(
+		    millimetersToPixelsVec(5.376, 70.387), module, Bukavac::PARAM_PERLIN_WEIGHT1));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(17.588, 70.387), module, Bukavac::OUTPUT_PERLIN_NOISE1));
+		addParam(createParamCentered<Trimpot>(
+		    millimetersToPixelsVec(40.33, 57.323), module, Bukavac::PARAM_PERLIN_WEIGHT2));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(28.132, 57.323), module, Bukavac::OUTPUT_PERLIN_NOISE2));
+		addParam(createParamCentered<Trimpot>(
+		    millimetersToPixelsVec(40.33, 70.387), module, Bukavac::PARAM_PERLIN_WEIGHT3));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(28.132, 70.387), module, Bukavac::OUTPUT_PERLIN_NOISE3));
 
 #ifndef METAMODULE
 		SanguineBloodLogoLight* bloodLight = new SanguineBloodLogoLight(module, 13.096, 86.429);
 		addChild(bloodLight);
 
-		SanguineMonstersLogoLight* monstersLight = new SanguineMonstersLogoLight(module, 26.228, 93.384);
+		SanguineMonstersLogoLight* monstersLight =
+		    new SanguineMonstersLogoLight(module, 26.228, 93.384);
 		addChild(monstersLight);
 
-		SanguineCirclePortLight* whiteLight = new SanguineCirclePortLight(module, 7.04, 106.724, true, rgbColorToInt(204, 204, 204));
+		SanguineCirclePortLight* whiteLight =
+		    new SanguineCirclePortLight(module, 7.04, 106.724, true, rgbColorToInt(204, 204, 204));
 		addChild(whiteLight);
 
-		SanguineCirclePortLight* pinkLight = new SanguineCirclePortLight(module, 17.583, 106.724, true, rgbColorToInt(255, 153, 203));
+		SanguineCirclePortLight* pinkLight = new SanguineCirclePortLight(
+		    module, 17.583, 106.724, true, rgbColorToInt(255, 153, 203));
 		addChild(pinkLight);
 
-		SanguineCirclePortLight* redLight = new SanguineCirclePortLight(module, 28.127, 106.724, true, rgbColorToInt(255, 0, 0));
+		SanguineCirclePortLight* redLight =
+		    new SanguineCirclePortLight(module, 28.127, 106.724, true, rgbColorToInt(255, 0, 0));
 		addChild(redLight);
 
-		SanguineCirclePortLight* purpleLight = new SanguineCirclePortLight(module, 38.67, 106.724, true, rgbColorToInt(180, 71, 216));
+		SanguineCirclePortLight* purpleLight =
+		    new SanguineCirclePortLight(module, 38.67, 106.724, true, rgbColorToInt(180, 71, 216));
 		addChild(purpleLight);
 
-		SanguineCirclePortLight* blueLight = new SanguineCirclePortLight(module, 7.04, 117.456, true, kSanguineBlueLight);
+		SanguineCirclePortLight* blueLight =
+		    new SanguineCirclePortLight(module, 7.04, 117.456, true, kSanguineBlueLight);
 		addChild(blueLight);
 
-		SanguineCirclePortLight* grayLight = new SanguineCirclePortLight(module, 17.583, 117.456, true, rgbColorToInt(101, 101, 101));
+		SanguineCirclePortLight* grayLight = new SanguineCirclePortLight(
+		    module, 17.583, 117.456, true, rgbColorToInt(101, 101, 101));
 		addChild(grayLight);
 
-		SanguineShapedLight* randomLight = new SanguineShapedLight(module, "res/random_ring_lit.svg", 28.127, 117.456);
+		SanguineShapedLight* randomLight =
+		    new SanguineShapedLight(module, "res/random_ring_lit.svg", 28.127, 117.456);
 		addChild(randomLight);
 
-		SanguineShapedLight* perlinLight = new SanguineShapedLight(module, "res/perlin_ring_lit.svg", 38.67, 117.456);
+		SanguineShapedLight* perlinLight =
+		    new SanguineShapedLight(module, "res/perlin_ring_lit.svg", 38.67, 117.456);
 		addChild(perlinLight);
 #endif
 
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(7.04, 106.724), module, Bukavac::OUTPUT_WHITE));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(17.583, 106.724), module, Bukavac::OUTPUT_PINK));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(28.127, 106.724), module, Bukavac::OUTPUT_RED));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(38.67, 106.724), module, Bukavac::OUTPUT_VIOLET));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(7.04, 117.456), module, Bukavac::OUTPUT_BLUE));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(17.583, 117.456), module, Bukavac::OUTPUT_GRAY));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(28.127, 117.456), module, Bukavac::OUTPUT_PRISM));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(38.67, 117.456), module, Bukavac::OUTPUT_PERLIN_NOISE_MIX));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(7.04, 106.724), module, Bukavac::OUTPUT_WHITE));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(17.583, 106.724), module, Bukavac::OUTPUT_PINK));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(28.127, 106.724), module, Bukavac::OUTPUT_RED));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(38.67, 106.724), module, Bukavac::OUTPUT_VIOLET));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(7.04, 117.456), module, Bukavac::OUTPUT_BLUE));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(17.583, 117.456), module, Bukavac::OUTPUT_GRAY));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(28.127, 117.456), module, Bukavac::OUTPUT_PRISM));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(38.67, 117.456), module, Bukavac::OUTPUT_PERLIN_NOISE_MIX));
 	}
 };
 
