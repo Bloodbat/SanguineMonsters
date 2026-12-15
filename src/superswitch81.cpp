@@ -161,6 +161,17 @@ struct SuperSwitch81 : SanguineModule {
 
 #ifndef METAMODULE
 	void process(const ProcessArgs& args) override {
+		for (int input = 0; input < INPUT_STEPS; ++input) {
+			inputsConnected[input] = inputs[input].isConnected();
+		}
+
+		bStepsConnected = inputs[INPUT_STEPS].isConnected();
+		bResetConnected = inputs[INPUT_RESET].isConnected();
+		bDecreaseConnected = inputs[INPUT_DECREASE].isConnected();
+		bIncreaseConnected = inputs[INPUT_INCREASE].isConnected();
+		bRandomConnected = inputs[INPUT_RANDOM].isConnected();
+		bOutputConnected = outputs[OUTPUT_OUT].isConnected();
+
 		bool bIsLightsTurn = lightsDivider.process();
 
 		float sampleTime;
@@ -171,7 +182,7 @@ struct SuperSwitch81 : SanguineModule {
 			handleParameterControls();
 
 			lights[LIGHT_EXPANDER].setBrightnessSmooth(
-				bHasExpander * kSanguineButtonLightValue, sampleTime);
+			    bHasExpander * kSanguineButtonLightValue, sampleTime);
 		}
 
 		checkReset();
@@ -281,25 +292,27 @@ struct SuperSwitch81 : SanguineModule {
 
 	void checkReset() {
 		if ((bResetConnected && stInputReset.process(inputs[INPUT_RESET].getVoltage())) ||
-			btReset.process(params[PARAM_RESET].getValue())) {
+		    btReset.process(params[PARAM_RESET].getValue())) {
 			doResetTrigger();
 		}
 	}
 
 	void handleClockControls() {
 		if (!bOneShot || !bOneShotDone) {
-			if ((bDecreaseConnected && stInputDecrease.process(inputs[INPUT_DECREASE].getVoltage())) ||
-				btDecrease.process(params[PARAM_DECREASE].getValue())) {
+			if ((bDecreaseConnected &&
+			        stInputDecrease.process(inputs[INPUT_DECREASE].getVoltage())) ||
+			    btDecrease.process(params[PARAM_DECREASE].getValue())) {
 				doDecreaseTrigger();
 			}
 
-			if ((bIncreaseConnected && stInputIncrease.process(inputs[INPUT_INCREASE].getVoltage())) ||
-				btIncrease.process(params[PARAM_INCREASE].getValue())) {
+			if ((bIncreaseConnected &&
+			        stInputIncrease.process(inputs[INPUT_INCREASE].getVoltage())) ||
+			    btIncrease.process(params[PARAM_INCREASE].getValue())) {
 				doIncreaseTrigger();
 			}
 
 			if ((bRandomConnected && stInputRandom.process(inputs[INPUT_RANDOM].getVoltage())) ||
-				btRandom.process(params[PARAM_RANDOM].getValue())) {
+			    btRandom.process(params[PARAM_RANDOM].getValue())) {
 				doRandomTrigger();
 			}
 		}
@@ -308,7 +321,7 @@ struct SuperSwitch81 : SanguineModule {
 	void handleStepButtons(const int stepNum) {
 		const int currentIn = PARAM_STEP1 + stepNum;
 		if (stepNum < stepCount && !bResetMutex && (!bOneShot || !bOneShotDone) &&
-			btSteps[stepNum].process(params[currentIn].getValue() && !bStepsMutex)) {
+		    btSteps[stepNum].process(params[currentIn].getValue() && !bStepsMutex)) {
 			selectedIn = stepNum;
 		}
 	}
@@ -428,9 +441,9 @@ struct SuperSwitch81 : SanguineModule {
 #ifndef METAMODULE
 	void handleExpanderInput(const int stepNum) {
 		int currentIn = Manus::INPUT_STEP_1 + stepNum;
-		if (manusExpander->getInputConnected(stepNum) && stepNum < stepCount &&
-			(!bOneShot || !bOneShotDone) &&
-			stDirectSteps[stepNum].process(manusExpander->getInput(currentIn).getVoltage())) {
+		if (manusExpander->getInput(currentIn).isConnected() && stepNum < stepCount &&
+		    (!bOneShot || !bOneShotDone) &&
+		    stDirectSteps[stepNum].process(manusExpander->getInput(currentIn).getVoltage())) {
 			selectedIn = stepNum;
 		}
 	}
@@ -441,8 +454,8 @@ struct SuperSwitch81 : SanguineModule {
 		for (int step = 0; step < superSwitches::kMaxSteps; ++step) {
 			currentLight = Manus::LIGHT_STEP_1_RIGHT + step;
 			bLightActive = step < stepCount;
-			manusExpander->getLight(currentLight).setBrightnessSmooth(
-				bLightActive * kSanguineButtonLightValue, sampleTime);
+			manusExpander->getLight(currentLight)
+			    .setBrightnessSmooth(bLightActive * kSanguineButtonLightValue, sampleTime);
 		}
 	}
 
@@ -455,7 +468,8 @@ struct SuperSwitch81 : SanguineModule {
 
 	void onUnBypass(const UnBypassEvent& e) override {
 		if (bHasExpander) {
-			manusExpander->getLight(Manus::LIGHT_MASTER_MODULE_RIGHT).setBrightness(kSanguineButtonLightValue);
+			manusExpander->getLight(Manus::LIGHT_MASTER_MODULE_RIGHT)
+			    .setBrightness(kSanguineButtonLightValue);
 		}
 		Module::onUnBypass(e);
 	}
@@ -464,7 +478,8 @@ struct SuperSwitch81 : SanguineModule {
 		if (e.side == 0) {
 			Module* leftModule = getLeftExpander().module;
 
-			bHasExpander = (leftModule && leftModule->getModel() == modelManus && !leftModule->isBypassed());
+			bHasExpander =
+			    (leftModule && leftModule->getModel() == modelManus && !leftModule->isBypassed());
 
 			if (bHasExpander) {
 				manusExpander = dynamic_cast<Manus*>(leftModule);
@@ -472,42 +487,6 @@ struct SuperSwitch81 : SanguineModule {
 		}
 	}
 #endif
-
-	void onPortChange(const PortChangeEvent& e) override {
-		switch (e.type) {
-		case Port::INPUT:
-			if (e.portId < INPUT_STEPS) {
-				inputsConnected[e.portId] = e.connecting;
-			} else {
-				switch (e.portId) {
-				case INPUT_STEPS:
-					bStepsConnected = e.connecting;
-					break;
-
-				case INPUT_RESET:
-					bResetConnected = e.connecting;
-					break;
-
-				case INPUT_DECREASE:
-					bDecreaseConnected = e.connecting;
-					break;
-
-				case INPUT_INCREASE:
-					bIncreaseConnected = e.connecting;
-					break;
-
-				case INPUT_RANDOM:
-					bRandomConnected = e.connecting;
-					break;
-				}
-			}
-			break;
-
-		case Port::OUTPUT:
-			bOutputConnected = e.connecting;
-			break;
-		}
-	}
 
 	json_t* dataToJson() override {
 		json_t* rootJ = SanguineModule::dataToJson();
@@ -557,129 +536,175 @@ struct SuperSwitch81Widget : SanguineModuleWidget {
 		addScrews(SCREW_ALL);
 
 		// TODO: Main module should handle cable detection options.
-		// TODO: possible problem here: this expander can work with modules on either side at the same time...
+		// TODO: possible problem here: this expander can work with modules on
+		// either side at the same time...
 		bShowSanguineOptions = false;
 
 #ifndef METAMODULE
-		addChild(createLightCentered<SmallLight<OrangeLight>>(millimetersToPixelsVec(2.6f, 5.573f), module,
-			SuperSwitch81::LIGHT_EXPANDER));
+		addChild(createLightCentered<SmallLight<OrangeLight>>(
+		    millimetersToPixelsVec(2.6f, 5.573f), module, SuperSwitch81::LIGHT_EXPANDER));
 #endif
 
-		addParam(createParamCentered<BefacoTinyKnobRed>(millimetersToPixelsVec(56.197, 18.272), module, SuperSwitch81::PARAM_STEPS));
-		addInput(createInputCentered<BananutBlack>(millimetersToPixelsVec(56.197, 32.461), module, SuperSwitch81::INPUT_STEPS));
+		addParam(createParamCentered<BefacoTinyKnobRed>(
+		    millimetersToPixelsVec(56.197, 18.272), module, SuperSwitch81::PARAM_STEPS));
+		addInput(createInputCentered<BananutBlack>(
+		    millimetersToPixelsVec(56.197, 32.461), module, SuperSwitch81::INPUT_STEPS));
 
 		float currentY = 23.904f;
 		float deltaY = 13.129f;
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN1));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN1));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN2));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN2));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN3));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN3));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN4));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN4));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN5));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN5));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN6));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN6));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN7));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN7));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN8));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(6.153, currentY), module, SuperSwitch81::INPUT_IN8));
 
 #ifndef METAMODULE
 		currentY = 20.104f;
 
-		addParam(createParam<SeqStep1Big>(millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP1));
+		addParam(createParam<SeqStep1Big>(
+		    millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP1));
 		currentY += deltaY;
 
-		addParam(createParam<SeqStep2Big>(millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP2));
+		addParam(createParam<SeqStep2Big>(
+		    millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP2));
 		currentY += deltaY;
 
-		addParam(createParam<SeqStep3Big>(millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP3));
+		addParam(createParam<SeqStep3Big>(
+		    millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP3));
 		currentY += deltaY;
 
-		addParam(createParam<SeqStep4Big>(millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP4));
+		addParam(createParam<SeqStep4Big>(
+		    millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP4));
 		currentY += deltaY;
 
-		addParam(createParam<SeqStep5Big>(millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP5));
+		addParam(createParam<SeqStep5Big>(
+		    millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP5));
 		currentY += deltaY;
 
-		addParam(createParam<SeqStep6Big>(millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP6));
+		addParam(createParam<SeqStep6Big>(
+		    millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP6));
 		currentY += deltaY;
 
-		addParam(createParam<SeqStep7Big>(millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP7));
+		addParam(createParam<SeqStep7Big>(
+		    millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP7));
 		currentY += deltaY;
 
-		addParam(createParam<SeqStep8Big>(millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP8));
+		addParam(createParam<SeqStep8Big>(
+		    millimetersToPixelsVec(18.763, currentY), module, SuperSwitch81::PARAM_STEP8));
 
-		addParam(createParam<SeqButtonNoRepeatsSmall>(millimetersToPixelsVec(33.4, 43.085f), module, SuperSwitch81::PARAM_NO_REPEATS));
-		addParam(createParam<SeqButtonOneShotSmall>(millimetersToPixelsVec(46.3, 43.085f), module, SuperSwitch81::PARAM_ONE_SHOT));
-		addParam(createParam<SeqButtonResetToOne>(millimetersToPixelsVec(59.2, 43.085f), module, SuperSwitch81::PARAM_RESET_TO_FIRST_STEP));
+		addParam(createParam<SeqButtonNoRepeatsSmall>(
+		    millimetersToPixelsVec(33.4, 43.085f), module, SuperSwitch81::PARAM_NO_REPEATS));
+		addParam(createParam<SeqButtonOneShotSmall>(
+		    millimetersToPixelsVec(46.3, 43.085f), module, SuperSwitch81::PARAM_ONE_SHOT));
+		addParam(createParam<SeqButtonResetToOne>(millimetersToPixelsVec(59.2, 43.085f), module,
+		    SuperSwitch81::PARAM_RESET_TO_FIRST_STEP));
 
-		addParam(createParamCentered<SeqButtonUp>(millimetersToPixelsVec(40.692, 55.292), module, SuperSwitch81::PARAM_INCREASE));
-		addParam(createParamCentered<SeqButtonDown>(millimetersToPixelsVec(40.692, 69.922), module, SuperSwitch81::PARAM_DECREASE));
-		addParam(createParamCentered<SeqButtonRandom>(millimetersToPixelsVec(40.692, 84.553), module, SuperSwitch81::PARAM_RANDOM));
-		addParam(createParamCentered<SeqButtonReset>(millimetersToPixelsVec(40.692, 99.184), module, SuperSwitch81::PARAM_RESET));
+		addParam(createParamCentered<SeqButtonUp>(
+		    millimetersToPixelsVec(40.692, 55.292), module, SuperSwitch81::PARAM_INCREASE));
+		addParam(createParamCentered<SeqButtonDown>(
+		    millimetersToPixelsVec(40.692, 69.922), module, SuperSwitch81::PARAM_DECREASE));
+		addParam(createParamCentered<SeqButtonRandom>(
+		    millimetersToPixelsVec(40.692, 84.553), module, SuperSwitch81::PARAM_RANDOM));
+		addParam(createParamCentered<SeqButtonReset>(
+		    millimetersToPixelsVec(40.692, 99.184), module, SuperSwitch81::PARAM_RESET));
 #else
 		currentY = 23.904f;
 
-		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(millimetersToPixelsVec(21.231, currentY),
-			module, SuperSwitch81::PARAM_STEP1, SuperSwitch81::LIGHT_STEP_1));
+		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(
+		    millimetersToPixelsVec(21.231, currentY), module, SuperSwitch81::PARAM_STEP1,
+		    SuperSwitch81::LIGHT_STEP_1));
 		currentY += deltaY;
 
-		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(millimetersToPixelsVec(21.231, currentY),
-			module, SuperSwitch81::PARAM_STEP2, SuperSwitch81::LIGHT_STEP_2));
+		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(
+		    millimetersToPixelsVec(21.231, currentY), module, SuperSwitch81::PARAM_STEP2,
+		    SuperSwitch81::LIGHT_STEP_2));
 		currentY += deltaY;
 
-		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(millimetersToPixelsVec(21.231, currentY),
-			module, SuperSwitch81::PARAM_STEP3, SuperSwitch81::LIGHT_STEP_3));
+		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(
+		    millimetersToPixelsVec(21.231, currentY), module, SuperSwitch81::PARAM_STEP3,
+		    SuperSwitch81::LIGHT_STEP_3));
 		currentY += deltaY;
 
-		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(millimetersToPixelsVec(21.231, currentY),
-			module, SuperSwitch81::PARAM_STEP4, SuperSwitch81::LIGHT_STEP_4));
+		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(
+		    millimetersToPixelsVec(21.231, currentY), module, SuperSwitch81::PARAM_STEP4,
+		    SuperSwitch81::LIGHT_STEP_4));
 		currentY += deltaY;
 
-		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(millimetersToPixelsVec(21.231, currentY),
-			module, SuperSwitch81::PARAM_STEP5, SuperSwitch81::LIGHT_STEP_5));
+		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(
+		    millimetersToPixelsVec(21.231, currentY), module, SuperSwitch81::PARAM_STEP5,
+		    SuperSwitch81::LIGHT_STEP_5));
 		currentY += deltaY;
 
-		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(millimetersToPixelsVec(21.231, currentY),
-			module, SuperSwitch81::PARAM_STEP6, SuperSwitch81::LIGHT_STEP_6));
+		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(
+		    millimetersToPixelsVec(21.231, currentY), module, SuperSwitch81::PARAM_STEP6,
+		    SuperSwitch81::LIGHT_STEP_6));
 		currentY += deltaY;
 
-		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(millimetersToPixelsVec(21.231, currentY),
-			module, SuperSwitch81::PARAM_STEP7, SuperSwitch81::LIGHT_STEP_7));
+		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(
+		    millimetersToPixelsVec(21.231, currentY), module, SuperSwitch81::PARAM_STEP7,
+		    SuperSwitch81::LIGHT_STEP_7));
 		currentY += deltaY;
 
-		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(millimetersToPixelsVec(21.231, currentY),
-			module, SuperSwitch81::PARAM_STEP8, SuperSwitch81::LIGHT_STEP_8));
+		addParam(createLightParamCentered<VCVLightButton<MediumSimpleLight<GreenRedLight>>>(
+		    millimetersToPixelsVec(21.231, currentY), module, SuperSwitch81::PARAM_STEP8,
+		    SuperSwitch81::LIGHT_STEP_8));
 
-		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<WhiteLight>>>(millimetersToPixelsVec(61.063, 43.985), module,
-			SuperSwitch81::PARAM_RESET_TO_FIRST_STEP, SuperSwitch81::LIGHT_RESET_TO_FIRST_STEP));
+		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<WhiteLight>>>(
+		    millimetersToPixelsVec(61.063, 43.985), module,
+		    SuperSwitch81::PARAM_RESET_TO_FIRST_STEP, SuperSwitch81::LIGHT_RESET_TO_FIRST_STEP));
 
-		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<RedLight>>>(millimetersToPixelsVec(48.196, 43.985), module,
-			SuperSwitch81::PARAM_ONE_SHOT, SuperSwitch81::LIGHT_ONE_SHOT));
+		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<RedLight>>>(
+		    millimetersToPixelsVec(48.196, 43.985), module, SuperSwitch81::PARAM_ONE_SHOT,
+		    SuperSwitch81::LIGHT_ONE_SHOT));
 
-		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<PurpleLight>>>(millimetersToPixelsVec(35.329, 43.985), module,
-			SuperSwitch81::PARAM_NO_REPEATS, SuperSwitch81::LIGHT_NO_REPEATS));
+		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<PurpleLight>>>(
+		    millimetersToPixelsVec(35.329, 43.985), module, SuperSwitch81::PARAM_NO_REPEATS,
+		    SuperSwitch81::LIGHT_NO_REPEATS));
 
-		addParam(createParamCentered<VCVButton>(millimetersToPixelsVec(37.807, 55.291), module, SuperSwitch81::PARAM_INCREASE));
-		addParam(createParamCentered<VCVButton>(millimetersToPixelsVec(37.807, 69.922), module, SuperSwitch81::PARAM_DECREASE));
-		addParam(createParamCentered<VCVButton>(millimetersToPixelsVec(37.807, 84.553), module, SuperSwitch81::PARAM_RANDOM));
-		addParam(createParamCentered<VCVButton>(millimetersToPixelsVec(37.807, 99.184), module, SuperSwitch81::PARAM_RESET));
+		addParam(createParamCentered<VCVButton>(
+		    millimetersToPixelsVec(37.807, 55.291), module, SuperSwitch81::PARAM_INCREASE));
+		addParam(createParamCentered<VCVButton>(
+		    millimetersToPixelsVec(37.807, 69.922), module, SuperSwitch81::PARAM_DECREASE));
+		addParam(createParamCentered<VCVButton>(
+		    millimetersToPixelsVec(37.807, 84.553), module, SuperSwitch81::PARAM_RANDOM));
+		addParam(createParamCentered<VCVButton>(
+		    millimetersToPixelsVec(37.807, 99.184), module, SuperSwitch81::PARAM_RESET));
 #endif
 
 		currentY = 55.291f;
 		deltaY = 14.631f;
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(59.553, currentY), module, SuperSwitch81::INPUT_INCREASE));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(59.553, currentY), module, SuperSwitch81::INPUT_INCREASE));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(59.553, currentY), module, SuperSwitch81::INPUT_DECREASE));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(59.553, currentY), module, SuperSwitch81::INPUT_DECREASE));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(59.553, currentY), module, SuperSwitch81::INPUT_RANDOM));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(59.553, currentY), module, SuperSwitch81::INPUT_RANDOM));
 		currentY += deltaY;
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(59.553, currentY), module, SuperSwitch81::INPUT_RESET));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(59.553, currentY), module, SuperSwitch81::INPUT_RESET));
 
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(55.803, 116.012), module, SuperSwitch81::OUTPUT_OUT));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(55.803, 116.012), module, SuperSwitch81::OUTPUT_OUT));
 
 		FramebufferWidget* switchFrameBuffer = new FramebufferWidget();
 		addChild(switchFrameBuffer);
@@ -693,7 +718,8 @@ struct SuperSwitch81Widget : SanguineModuleWidget {
 		}
 
 #ifndef METAMODULE
-		SanguineStaticRGBLight* stepsLight = new SanguineStaticRGBLight(module, "res/seqs/light_steps.svg", 39.026, 34.372, true, kSanguineBlueLight);
+		SanguineStaticRGBLight* stepsLight = new SanguineStaticRGBLight(
+		    module, "res/seqs/light_steps.svg", 39.026, 34.372, true, kSanguineBlueLight);
 		addChild(stepsLight);
 
 		SanguinePolyInputLight* inLight = new SanguinePolyInputLight(module, 13.041, 15.714);
@@ -702,7 +728,8 @@ struct SuperSwitch81Widget : SanguineModuleWidget {
 		SanguinePolyOutputLight* outLight = new SanguinePolyOutputLight(module, 55.803, 108.311);
 		addChild(outLight);
 
-		SanguineShapedLight* bloodLogo = new SanguineShapedLight(module, "res/blood_glowy_small.svg", 35.585, 112.707);
+		SanguineShapedLight* bloodLogo =
+		    new SanguineShapedLight(module, "res/blood_glowy_small.svg", 35.585, 112.707);
 		addChild(bloodLogo);
 #endif
 	}
@@ -720,10 +747,11 @@ struct SuperSwitch81Widget : SanguineModuleWidget {
 		} else {
 			menu->addChild(createMenuItem("Add Manus expander", "", [=]() {
 				superSwitch81->addExpander(modelManus, this, SanguineModule::EXPANDER_LEFT);
-				}));
+			}));
 		}
 	}
 #endif
 };
 
-Model* modelSuperSwitch81 = createModel<SuperSwitch81, SuperSwitch81Widget>("Sanguine-SuperSwitch81");
+Model* modelSuperSwitch81 =
+    createModel<SuperSwitch81, SuperSwitch81Widget>("Sanguine-SuperSwitch81");
