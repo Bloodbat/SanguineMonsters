@@ -1,7 +1,7 @@
 #include "plugin.hpp"
 #include "sanguinecomponents.hpp"
-#include "sanguinehelpers.hpp"
 #include "sanguinedsp.hpp"
+#include "sanguinehelpers.hpp"
 #include "sanguinejson.hpp"
 
 #include "alchemist.hpp"
@@ -111,7 +111,8 @@ struct Alchemist : SanguineModule {
 
 		for (int channel = 0; channel < PORT_MAX_CHANNELS; ++channel) {
 			int channelNumber = channel + 1;
-			configParam(PARAM_GAIN + channel, 0.f, 1.f, 0.f, string::f("Channel %d gain", channelNumber), "%", 0.f, 100.f);
+			configParam(PARAM_GAIN + channel, 0.f, 1.f, 0.f,
+			    string::f("Channel %d gain", channelNumber), "%", 0.f, 100.f);
 			configButton(PARAM_MUTE + channel, string::f("Channel %d mute", channelNumber));
 			configButton(PARAM_SOLO + channel, string::f("Channel %d solo", channelNumber));
 		}
@@ -121,7 +122,6 @@ struct Alchemist : SanguineModule {
 
 		configInput(INPUT_MIX_CV, "Master mix CV");
 		configParam(PARAM_MIX, 0.f, 1.f, 1.f, "Master mix", "%", 0.f, 100.f);
-
 
 		configInput(INPUT_POLYPHONIC, "Polyphonic");
 
@@ -136,8 +136,10 @@ struct Alchemist : SanguineModule {
 		float monoMix = 0.f;
 		float outVoltages[PORT_MAX_CHANNELS] = {};
 		float masterOutVoltages[PORT_MAX_CHANNELS] = {};
-		bool bMasterMuted = static_cast<bool>(params[PARAM_MASTER_MUTE].getValue()) | (inputs[INPUT_MASTER_MUTE].getVoltage() >= 1.f);
-		float mixModulation = clamp(params[PARAM_MIX].getValue() + inputs[INPUT_MIX_CV].getVoltage() / 5.f, 0.f, 2.f);
+		bool bMasterMuted = static_cast<bool>(params[PARAM_MASTER_MUTE].getValue()) |
+		    (inputs[INPUT_MASTER_MUTE].getVoltage() >= 1.f);
+		float mixModulation =
+		    clamp(params[PARAM_MIX].getValue() + inputs[INPUT_MIX_CV].getVoltage() / 5.f, 0.f, 2.f);
 
 		channelCount = inputs[INPUT_POLYPHONIC].getChannels();
 
@@ -237,7 +239,8 @@ struct Alchemist : SanguineModule {
 		} else {
 			inputs[INPUT_POLYPHONIC].readVoltages(outVoltages);
 
-			processChannelsAlembic(outVoltages, masterOutVoltages, mixModulation, monoMix, bMasterMuted);
+			processChannelsAlembic(
+			    outVoltages, masterOutVoltages, mixModulation, monoMix, bMasterMuted);
 
 			modulateMonoSignal(monoMix, mixModulation);
 
@@ -253,8 +256,10 @@ struct Alchemist : SanguineModule {
 		float monoMix = 0.f;
 		float outVoltages[PORT_MAX_CHANNELS] = {};
 		float masterOutVoltages[PORT_MAX_CHANNELS] = {};
-		bool bMasterMuted = static_cast<bool>(params[PARAM_MASTER_MUTE].getValue()) | (inputs[INPUT_MASTER_MUTE].getVoltage() >= 1.f);
-		float mixModulation = clamp(params[PARAM_MIX].getValue() + inputs[INPUT_MIX_CV].getVoltage() / 5.f, 0.f, 2.f);
+		bool bMasterMuted = static_cast<bool>(params[PARAM_MASTER_MUTE].getValue()) |
+		    (inputs[INPUT_MASTER_MUTE].getVoltage() >= 1.f);
+		float mixModulation =
+		    clamp(params[PARAM_MIX].getValue() + inputs[INPUT_MIX_CV].getVoltage() / 5.f, 0.f, 2.f);
 
 		channelCount = inputs[INPUT_POLYPHONIC].getChannels();
 
@@ -291,12 +296,13 @@ struct Alchemist : SanguineModule {
 	}
 #endif
 
-	void processChannels(float* outVoltages, float* masterOutVoltages,
-		const float mixModulation, float& monoMix, const bool masterMuted) {
+	void processChannels(float* outVoltages, float* masterOutVoltages, const float mixModulation,
+	    float& monoMix, const bool masterMuted) {
 		for (int channel = 0; channel < channelCount; ++channel) {
 			applyChannelGain(outVoltages, channel);
 
-			mixChannel(outVoltages, channel, masterOutVoltages, mixModulation, monoMix, masterMuted);
+			mixChannel(
+			    outVoltages, channel, masterOutVoltages, mixModulation, monoMix, masterMuted);
 		}
 	}
 
@@ -309,8 +315,9 @@ struct Alchemist : SanguineModule {
 	}
 
 	void mixChannel(float* outVoltages, const int channel, float* masterOutVoltages,
-		const float mixModulation, float& monoMix, const bool masterMuted) {
-		if (!mutedChannels[channel] && ((soloCount == 0) | soloedChannels[channel]) && !masterMuted) {
+	    const float mixModulation, float& monoMix, const bool masterMuted) {
+		if (!mutedChannels[channel] && ((soloCount == 0) | soloedChannels[channel]) &&
+		    !masterMuted) {
 			monoMix += outVoltages[channel];
 			masterOutVoltages[channel] = outVoltages[channel] * mixModulation;
 		}
@@ -335,7 +342,8 @@ struct Alchemist : SanguineModule {
 		}
 	}
 
-	void setLights(const float sampleTime, float* outVoltages, const float monoMix, const bool masterMuted) {
+	void setLights(
+	    const float sampleTime, float* outVoltages, const float monoMix, const bool masterMuted) {
 		for (int channel = 0; channel < channelCount; ++channel) {
 			vuMetersGains[channel].process(sampleTime, outVoltages[channel] / 10.f);
 
@@ -348,10 +356,10 @@ struct Alchemist : SanguineModule {
 			lights[currentLight].setBrightness(greenValue * (!bLightIsRed));
 			lights[currentLight + 1].setBrightness((yellowValue * (!bLightIsRed)) + redValue);
 
-			lights[LIGHT_MUTE + channel].setBrightnessSmooth(mutedChannels[channel] *
-				kSanguineButtonLightValue, sampleTime);
-			lights[LIGHT_SOLO + channel].setBrightnessSmooth(soloedChannels[channel] *
-				kSanguineButtonLightValue, sampleTime);
+			lights[LIGHT_MUTE + channel].setBrightnessSmooth(
+			    mutedChannels[channel] * kSanguineButtonLightValue, sampleTime);
+			lights[LIGHT_SOLO + channel].setBrightnessSmooth(
+			    soloedChannels[channel] * kSanguineButtonLightValue, sampleTime);
 		}
 
 		for (int channel = channelCount; channel < PORT_MAX_CHANNELS; ++channel) {
@@ -360,10 +368,10 @@ struct Alchemist : SanguineModule {
 			lights[currentLight].setBrightness(0.f);
 			lights[currentLight + 1].setBrightness(0.f);
 
-			lights[LIGHT_MUTE + channel].setBrightnessSmooth(mutedChannels[channel] *
-				kSanguineButtonLightValue, sampleTime);
-			lights[LIGHT_SOLO + channel].setBrightnessSmooth(soloedChannels[channel] *
-				kSanguineButtonLightValue, sampleTime);
+			lights[LIGHT_MUTE + channel].setBrightnessSmooth(
+			    mutedChannels[channel] * kSanguineButtonLightValue, sampleTime);
+			lights[LIGHT_SOLO + channel].setBrightnessSmooth(
+			    soloedChannels[channel] * kSanguineButtonLightValue, sampleTime);
 		}
 
 		vuMeterMix.process(sampleTime, monoMix / 10.f);
@@ -371,11 +379,14 @@ struct Alchemist : SanguineModule {
 		lights[LIGHT_VU + 1].setBrightness(vuMeterMix.getBrightness(-19.f, -3.f));
 		lights[LIGHT_VU + 2].setBrightness(vuMeterMix.getBrightness(-3.f, -1.f));
 		lights[LIGHT_VU + 3].setBrightness(vuMeterMix.getBrightness(0.f, 0.f));
-		lights[LIGHT_MASTER_MUTE].setBrightnessSmooth(masterMuted * kSanguineButtonLightValue, sampleTime);
+		lights[LIGHT_MASTER_MUTE].setBrightnessSmooth(
+		    masterMuted * kSanguineButtonLightValue, sampleTime);
 
 #ifndef METAMODULE
-		lights[LIGHT_EXPANDER_RIGHT].setBrightnessSmooth(bRightExpanderAvailable * kSanguineButtonLightValue, sampleTime);
-		lights[LIGHT_EXPANDER_LEFT].setBrightnessSmooth(bLeftExpanderAvailable * kSanguineButtonLightValue, sampleTime);
+		lights[LIGHT_EXPANDER_RIGHT].setBrightnessSmooth(
+		    bRightExpanderAvailable * kSanguineButtonLightValue, sampleTime);
+		lights[LIGHT_EXPANDER_LEFT].setBrightnessSmooth(
+		    bLeftExpanderAvailable * kSanguineButtonLightValue, sampleTime);
 #endif
 	}
 
@@ -411,11 +422,12 @@ struct Alchemist : SanguineModule {
 
 #ifndef METAMODULE
 	void processChannelsAlembic(float* outVoltages, float* masterOutVoltages,
-		const float mixModulation, float& monoMix, const bool masterMuted) {
+	    const float mixModulation, float& monoMix, const bool masterMuted) {
 		for (int channel = 0; channel < channelCount; ++channel) {
 			applyChannelGainAlembic(outVoltages, channel);
 
-			mixChannel(outVoltages, channel, masterOutVoltages, mixModulation, monoMix, masterMuted);
+			mixChannel(
+			    outVoltages, channel, masterOutVoltages, mixModulation, monoMix, masterMuted);
 
 			Output& output = alembicExpander->getOutput(Alembic::OUTPUT_CHANNEL + channel);
 			if (output.isConnected()) {
@@ -432,8 +444,10 @@ struct Alchemist : SanguineModule {
 	}
 
 	void applyChannelGainAlembic(float* outVoltages, const int channel) {
-		outVoltages[channel] = outVoltages[channel] * clamp(params[PARAM_GAIN + channel].getValue() +
-			alembicExpander->getInput(Alembic::INPUT_GAIN_CV + channel).getVoltage() / 5.f, 0.f, 2.f);
+		outVoltages[channel] = outVoltages[channel] *
+		    clamp(params[PARAM_GAIN + channel].getValue() +
+		            alembicExpander->getInput(Alembic::INPUT_GAIN_CV + channel).getVoltage() / 5.f,
+		        0.f, 2.f);
 
 		if (std::fabs(outVoltages[channel]) >= 10.f) {
 			outVoltages[channel] = saturatorFloat.next(outVoltages[channel]);
@@ -441,15 +455,17 @@ struct Alchemist : SanguineModule {
 	}
 
 	void readCrucibleControls() {
-		bMuteExclusiveEnabled = static_cast<bool>(crucibleExpander->getParam(Crucible::PARAM_MUTE_EXCLUSIVE).getValue());
-		bSoloExclusiveEnabled = static_cast<bool>(crucibleExpander->getParam(Crucible::PARAM_SOLO_EXCLUSIVE).getValue());
+		bMuteExclusiveEnabled = static_cast<bool>(
+		    crucibleExpander->getParam(Crucible::PARAM_MUTE_EXCLUSIVE).getValue());
+		bSoloExclusiveEnabled = static_cast<bool>(
+		    crucibleExpander->getParam(Crucible::PARAM_SOLO_EXCLUSIVE).getValue());
 
 		bMuteAllEnabled = !bMuteExclusiveEnabled &&
-			(static_cast<bool>(crucibleExpander->getParam(Crucible::PARAM_MUTE_ALL).getValue()) |
-				(crucibleExpander->getInput(Crucible::INPUT_MUTE_ALL).getVoltage() >= 1.f));
+		    (static_cast<bool>(crucibleExpander->getParam(Crucible::PARAM_MUTE_ALL).getValue()) |
+		        (crucibleExpander->getInput(Crucible::INPUT_MUTE_ALL).getVoltage() >= 1.f));
 		bSoloAllEnabled = !bSoloExclusiveEnabled &&
-			(static_cast<bool>(crucibleExpander->getParam(Crucible::PARAM_SOLO_ALL).getValue()) |
-				(crucibleExpander->getInput(Crucible::INPUT_SOLO_ALL).getVoltage() >= 1.f));
+		    (static_cast<bool>(crucibleExpander->getParam(Crucible::PARAM_SOLO_ALL).getValue()) |
+		        (crucibleExpander->getInput(Crucible::INPUT_SOLO_ALL).getVoltage() >= 1.f));
 
 		if (bMuteExclusiveEnabled) {
 			crucibleExpander->getParam(Crucible::PARAM_MUTE_ALL).setValue(0.f);
@@ -475,14 +491,14 @@ struct Alchemist : SanguineModule {
 	}
 
 	void setCrucibleButtonLights(const float sampleTime) {
-		crucibleExpander->getLight(Crucible::LIGHT_MUTE_ALL).setBrightnessSmooth(bMuteAllEnabled *
-			kSanguineButtonLightValue, sampleTime);
-		crucibleExpander->getLight(Crucible::LIGHT_SOLO_ALL).setBrightnessSmooth(bSoloAllEnabled *
-			kSanguineButtonLightValue, sampleTime);
-		crucibleExpander->getLight(Crucible::LIGHT_MUTE_EXCLUSIVE).setBrightnessSmooth(bMuteExclusiveEnabled *
-			kSanguineButtonLightValue, sampleTime);
-		crucibleExpander->getLight(Crucible::LIGHT_SOLO_EXCLUSIVE).setBrightnessSmooth(bSoloExclusiveEnabled *
-			kSanguineButtonLightValue, sampleTime);
+		crucibleExpander->getLight(Crucible::LIGHT_MUTE_ALL)
+		    .setBrightnessSmooth(bMuteAllEnabled * kSanguineButtonLightValue, sampleTime);
+		crucibleExpander->getLight(Crucible::LIGHT_SOLO_ALL)
+		    .setBrightnessSmooth(bSoloAllEnabled * kSanguineButtonLightValue, sampleTime);
+		crucibleExpander->getLight(Crucible::LIGHT_MUTE_EXCLUSIVE)
+		    .setBrightnessSmooth(bMuteExclusiveEnabled * kSanguineButtonLightValue, sampleTime);
+		crucibleExpander->getLight(Crucible::LIGHT_SOLO_EXCLUSIVE)
+		    .setBrightnessSmooth(bSoloExclusiveEnabled * kSanguineButtonLightValue, sampleTime);
 	}
 
 	void handleMuteButtonsCrucicle(const int channel, bool& ignoreMuteAll, bool& ignoreSoloAll) {
@@ -555,14 +571,17 @@ struct Alchemist : SanguineModule {
 		}
 	}
 
-	void handleCrucibleLogic(const int channel, const bool ignoreMuteAll, const bool ignoreSoloAll) {
-		if (!bMuteExclusiveEnabled && !ignoreMuteAll && ((bLastAllMuted != bMuteAllEnabled) |
-			(bLastHaveExpanderMuteCv != bHaveExpanderMuteCv))) {
+	void handleCrucibleLogic(
+	    const int channel, const bool ignoreMuteAll, const bool ignoreSoloAll) {
+		if (!bMuteExclusiveEnabled && !ignoreMuteAll &&
+		    ((bLastAllMuted != bMuteAllEnabled) |
+		        (bLastHaveExpanderMuteCv != bHaveExpanderMuteCv))) {
 			mutedChannels[channel] = bMuteAllEnabled;
 		}
 
-		if (!bSoloExclusiveEnabled && !ignoreSoloAll && ((bLastAllSoloed != bSoloAllEnabled) |
-			(bLastHaveExpanderSoloCv != bHaveExpanderSoloCv))) {
+		if (!bSoloExclusiveEnabled && !ignoreSoloAll &&
+		    ((bLastAllSoloed != bSoloAllEnabled) |
+		        (bLastHaveExpanderSoloCv != bHaveExpanderSoloCv))) {
 			soloedChannels[channel] = bSoloAllEnabled;
 		}
 
@@ -637,11 +656,13 @@ struct Alchemist : SanguineModule {
 
 	void onUnBypass(const UnBypassEvent& e) override {
 		if (bHaveRightExpander) {
-			alembicExpander->getLight(Alembic::LIGHT_MASTER_MODULE).setBrightness(kSanguineButtonLightValue);
+			alembicExpander->getLight(Alembic::LIGHT_MASTER_MODULE)
+			    .setBrightness(kSanguineButtonLightValue);
 		}
 
 		if (bHaveLeftExpander) {
-			crucibleExpander->getLight(Crucible::LIGHT_MASTER_MODULE).setBrightness(kSanguineButtonLightValue);
+			crucibleExpander->getLight(Crucible::LIGHT_MASTER_MODULE)
+			    .setBrightness(kSanguineButtonLightValue);
 		}
 		Module::onUnBypass(e);
 	}
@@ -649,8 +670,8 @@ struct Alchemist : SanguineModule {
 	void onExpanderChange(const ExpanderChangeEvent& e) override {
 		if (e.side == 0) {
 			Module* leftModule = getLeftExpander().module;
-			bHaveLeftExpander = leftModule && leftModule->getModel() == modelCrucible &&
-				!leftModule->isBypassed();
+			bHaveLeftExpander =
+			    leftModule && leftModule->getModel() == modelCrucible && !leftModule->isBypassed();
 
 			if (bHaveLeftExpander) {
 				crucibleExpander = dynamic_cast<Crucible*>(leftModule);
@@ -676,7 +697,7 @@ struct Alchemist : SanguineModule {
 		} else {
 			Module* rightModule = getRightExpander().module;
 			bHaveRightExpander = rightModule && rightModule->getModel() == modelAlembic &&
-				!rightModule->isBypassed();
+			    !rightModule->isBypassed();
 
 			if (bHaveRightExpander) {
 				alembicExpander = dynamic_cast<Alembic*>(rightModule);
@@ -748,14 +769,11 @@ struct AlchemistWidget : SanguineModuleWidget {
 
 		addScrews(SCREW_ALL);
 
-		// TODO: The main module should handle expander cable detection options!
-		bShowSanguineOptions = false;
-
 #ifndef METAMODULE
-		addChild(createLightCentered<SmallLight<OrangeLight>>(millimetersToPixelsVec(2.6, 5.573), module,
-			Alchemist::LIGHT_EXPANDER_LEFT));
-		addChild(createLightCentered<SmallLight<OrangeLight>>(millimetersToPixelsVec(114.24, 5.573), module,
-			Alchemist::LIGHT_EXPANDER_RIGHT));
+		addChild(createLightCentered<SmallLight<OrangeLight>>(
+		    millimetersToPixelsVec(2.6, 5.573), module, Alchemist::LIGHT_EXPANDER_LEFT));
+		addChild(createLightCentered<SmallLight<OrangeLight>>(
+		    millimetersToPixelsVec(114.24, 5.573), module, Alchemist::LIGHT_EXPANDER_RIGHT));
 #endif
 
 		static const int componentIdOffset = 8;
@@ -766,20 +784,29 @@ struct AlchemistWidget : SanguineModuleWidget {
 		float componentX = componentBaseX;
 
 		for (int component = 0; component < 8; ++component) {
-			addParam(createLightParamCentered<VCVLightSlider<GreenRedLight>>(millimetersToPixelsVec(componentX, 27.245),
-				module, Alchemist::PARAM_GAIN + component, Alchemist::LIGHT_GAIN + component * 2));
-			addParam(createLightParamCentered<VCVLightSlider<GreenRedLight>>(millimetersToPixelsVec(componentX, 72.578),
-				module, Alchemist::PARAM_GAIN + component + componentIdOffset, (Alchemist::LIGHT_GAIN + component + componentIdOffset) * 2));
+			addParam(createLightParamCentered<VCVLightSlider<GreenRedLight>>(
+			    millimetersToPixelsVec(componentX, 27.245), module,
+			    Alchemist::PARAM_GAIN + component, Alchemist::LIGHT_GAIN + component * 2));
+			addParam(createLightParamCentered<VCVLightSlider<GreenRedLight>>(
+			    millimetersToPixelsVec(componentX, 72.578), module,
+			    Alchemist::PARAM_GAIN + component + componentIdOffset,
+			    (Alchemist::LIGHT_GAIN + component + componentIdOffset) * 2));
 
-			addParam(createLightParamCentered<VCVLightBezel<RedLight>>(millimetersToPixelsVec(componentX, 45.411),
-				module, Alchemist::PARAM_MUTE + component, Alchemist::LIGHT_MUTE + component));
-			addParam(createLightParamCentered<VCVLightBezel<RedLight>>(millimetersToPixelsVec(componentX, 90.749),
-				module, Alchemist::PARAM_MUTE + component + componentIdOffset, Alchemist::LIGHT_MUTE + component + componentIdOffset));
+			addParam(createLightParamCentered<VCVLightBezel<RedLight>>(
+			    millimetersToPixelsVec(componentX, 45.411), module,
+			    Alchemist::PARAM_MUTE + component, Alchemist::LIGHT_MUTE + component));
+			addParam(createLightParamCentered<VCVLightBezel<RedLight>>(
+			    millimetersToPixelsVec(componentX, 90.749), module,
+			    Alchemist::PARAM_MUTE + component + componentIdOffset,
+			    Alchemist::LIGHT_MUTE + component + componentIdOffset));
 
-			addParam(createLightParamCentered<VCVLightBezel<GreenLight>>(millimetersToPixelsVec(componentX, 54.249),
-				module, Alchemist::PARAM_SOLO + component, Alchemist::LIGHT_SOLO + component));
-			addParam(createLightParamCentered<VCVLightBezel<GreenLight>>(millimetersToPixelsVec(componentX, 99.6),
-				module, Alchemist::PARAM_SOLO + component + componentIdOffset, Alchemist::LIGHT_SOLO + component + componentIdOffset));
+			addParam(createLightParamCentered<VCVLightBezel<GreenLight>>(
+			    millimetersToPixelsVec(componentX, 54.249), module,
+			    Alchemist::PARAM_SOLO + component, Alchemist::LIGHT_SOLO + component));
+			addParam(createLightParamCentered<VCVLightBezel<GreenLight>>(
+			    millimetersToPixelsVec(componentX, 99.6), module,
+			    Alchemist::PARAM_SOLO + component + componentIdOffset,
+			    Alchemist::LIGHT_SOLO + component + componentIdOffset));
 
 			componentX += componentDeltaX;
 		}
@@ -788,39 +815,53 @@ struct AlchemistWidget : SanguineModuleWidget {
 		SanguinePolyInputLight* inLight = new SanguinePolyInputLight(module, 7.876, 108.973);
 		addChild(inLight);
 
-		SanguineShapedLight* bloodLogo = new SanguineShapedLight(module, "res/blood_glowy_small.svg", 16.419, 112.181);
+		SanguineShapedLight* bloodLogo =
+		    new SanguineShapedLight(module, "res/blood_glowy_small.svg", 16.419, 112.181);
 		addChild(bloodLogo);
 
-		SanguineStaticRGBLight* sumLight = new SanguineStaticRGBLight(module, "res/sum_light_on.svg", 56.096, 107.473, true, kSanguineBlueLight);
+		SanguineStaticRGBLight* sumLight = new SanguineStaticRGBLight(
+		    module, "res/sum_light_on.svg", 56.096, 107.473, true, kSanguineBlueLight);
 		addChild(sumLight);
 
-		SanguinePolyOutputLight* outPolyLight = new SanguinePolyOutputLight(module, 95.442, 108.973);
+		SanguinePolyOutputLight* outPolyLight =
+		    new SanguinePolyOutputLight(module, 95.442, 108.973);
 		addChild(outPolyLight);
 
-		SanguineMonoOutputLight* outMonoLight = new SanguineMonoOutputLight(module, 108.963, 108.973);
+		SanguineMonoOutputLight* outMonoLight =
+		    new SanguineMonoOutputLight(module, 108.963, 108.973);
 		addChild(outMonoLight);
 #endif
 
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(31.615, 114.094), module, Alchemist::INPUT_MASTER_MUTE));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(31.615, 114.094), module, Alchemist::INPUT_MASTER_MUTE));
 
-		addParam(createParamCentered<SanguineBezel115>(millimetersToPixelsVec(44.332, 114.094), module,
-			Alchemist::PARAM_MASTER_MUTE));
-		addChild(createLightCentered<SanguineBezelLight115<RedLight>>(millimetersToPixelsVec(44.332, 114.094), module,
-			Alchemist::LIGHT_MASTER_MUTE));
+		addParam(createParamCentered<SanguineBezel115>(
+		    millimetersToPixelsVec(44.332, 114.094), module, Alchemist::PARAM_MASTER_MUTE));
+		addChild(createLightCentered<SanguineBezelLight115<RedLight>>(
+		    millimetersToPixelsVec(44.332, 114.094), module, Alchemist::LIGHT_MASTER_MUTE));
 
-		addInput(createInputCentered<BananutBlack>(millimetersToPixelsVec(57.048, 114.094), module, Alchemist::INPUT_MIX_CV));
+		addInput(createInputCentered<BananutBlack>(
+		    millimetersToPixelsVec(57.048, 114.094), module, Alchemist::INPUT_MIX_CV));
 
-		addParam(createParamCentered<Davies1900hRedKnob>(millimetersToPixelsVec(71.373, 114.094), module, Alchemist::PARAM_MIX));
+		addParam(createParamCentered<Davies1900hRedKnob>(
+		    millimetersToPixelsVec(71.373, 114.094), module, Alchemist::PARAM_MIX));
 
-		addChild(createLightCentered<MediumLight<GreenLight>>(millimetersToPixelsVec(84.329, 120.785), module, Alchemist::LIGHT_VU));
-		addChild(createLightCentered<MediumLight<GreenLight>>(millimetersToPixelsVec(84.329, 116.729), module, Alchemist::LIGHT_VU + 1));
-		addChild(createLightCentered<MediumLight<YellowLight>>(millimetersToPixelsVec(84.329, 112.652), module, Alchemist::LIGHT_VU + 2));
-		addChild(createLightCentered<MediumLight<RedLight>>(millimetersToPixelsVec(84.329, 108.55), module, Alchemist::LIGHT_VU + 3));
+		addChild(createLightCentered<MediumLight<GreenLight>>(
+		    millimetersToPixelsVec(84.329, 120.785), module, Alchemist::LIGHT_VU));
+		addChild(createLightCentered<MediumLight<GreenLight>>(
+		    millimetersToPixelsVec(84.329, 116.729), module, Alchemist::LIGHT_VU + 1));
+		addChild(createLightCentered<MediumLight<YellowLight>>(
+		    millimetersToPixelsVec(84.329, 112.652), module, Alchemist::LIGHT_VU + 2));
+		addChild(createLightCentered<MediumLight<RedLight>>(
+		    millimetersToPixelsVec(84.329, 108.55), module, Alchemist::LIGHT_VU + 3));
 
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(7.876, 116.769), module, Alchemist::INPUT_POLYPHONIC));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(7.876, 116.769), module, Alchemist::INPUT_POLYPHONIC));
 
-		addOutput(createOutputCentered<BananutRedPoly>(millimetersToPixelsVec(95.442, 116.769), module, Alchemist::OUTPUT_POLYPHONIC_MIX));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(108.963, 116.769), module, Alchemist::OUTPUT_MONO_MIX));
+		addOutput(createOutputCentered<BananutRedPoly>(
+		    millimetersToPixelsVec(95.442, 116.769), module, Alchemist::OUTPUT_POLYPHONIC_MIX));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(108.963, 116.769), module, Alchemist::OUTPUT_MONO_MIX));
 	}
 
 #ifndef METAMODULE
@@ -836,7 +877,7 @@ struct AlchemistWidget : SanguineModuleWidget {
 		} else {
 			menu->addChild(createMenuItem("Add Crucible expander", "", [=]() {
 				alchemist->addExpander(modelCrucible, this, SanguineModule::EXPANDER_LEFT);
-				}));
+			}));
 		}
 
 		menu->addChild(new MenuSeparator());
@@ -844,9 +885,8 @@ struct AlchemistWidget : SanguineModuleWidget {
 		if (rightExpander && rightExpander->model == modelAlembic) {
 			menu->addChild(createMenuLabel("Alembic expander already connected"));
 		} else {
-			menu->addChild(createMenuItem("Add Alembic expander", "", [=]() {
-				alchemist->addExpander(modelAlembic, this);
-				}));
+			menu->addChild(createMenuItem(
+			    "Add Alembic expander", "", [=]() { alchemist->addExpander(modelAlembic, this); }));
 		}
 	}
 #endif

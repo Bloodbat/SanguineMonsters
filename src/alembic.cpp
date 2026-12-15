@@ -39,21 +39,22 @@ struct AlembicWidget : SanguineModuleWidget {
 
 		addScrews(SCREW_ALL);
 
-		// TODO: Main module should handle expander cable detection options!
-		bShowSanguineOptions = false;
-
-		addChild(createLightCentered<SmallLight<OrangeLight>>(millimetersToPixelsVec(2.6, 5.573), module, Alembic::LIGHT_MASTER_MODULE));
+		addChild(createLightCentered<SmallLight<OrangeLight>>(
+		    millimetersToPixelsVec(2.6, 5.573), module, Alembic::LIGHT_MASTER_MODULE));
 
 		SanguineMonoOutputLight* outMonoLight1 = new SanguineMonoOutputLight(module, 6.466, 17.494);
 		addChild(outMonoLight1);
 
-		SanguineMonoOutputLight* outMonoLight2 = new SanguineMonoOutputLight(module, 31.404, 17.494);
+		SanguineMonoOutputLight* outMonoLight2 =
+		    new SanguineMonoOutputLight(module, 31.404, 17.494);
 		addChild(outMonoLight2);
 
-		SanguineStaticRGBLight* cvLight1 = new SanguineStaticRGBLight(module, "res/light_cv_lit.svg", 19.397, 17.494, true, kSanguineYellowLight);
+		SanguineStaticRGBLight* cvLight1 = new SanguineStaticRGBLight(
+		    module, "res/light_cv_lit.svg", 19.397, 17.494, true, kSanguineYellowLight);
 		addChild(cvLight1);
 
-		SanguineStaticRGBLight* cvLight2 = new SanguineStaticRGBLight(module, "res/light_cv_lit.svg", 44.334, 17.494, true, kSanguineYellowLight);
+		SanguineStaticRGBLight* cvLight2 = new SanguineStaticRGBLight(
+		    module, "res/light_cv_lit.svg", 44.334, 17.494, true, kSanguineYellowLight);
 		addChild(cvLight2);
 
 		static const int offset = 8;
@@ -64,11 +65,17 @@ struct AlembicWidget : SanguineModuleWidget {
 		float currentPortY = portBaseY;
 
 		for (int component = 0; component < 8; ++component) {
-			addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(6.466, currentPortY), module, Alembic::OUTPUT_CHANNEL + component));
-			addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(31.403, currentPortY), module, Alembic::OUTPUT_CHANNEL + component + offset));
+			addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(6.466, currentPortY),
+			    module, Alembic::OUTPUT_CHANNEL + component));
+			addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(31.403, currentPortY),
+			    module, Alembic::OUTPUT_CHANNEL + component + offset));
 
-			addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(19.397, currentPortY), module, Alembic::INPUT_GAIN_CV + component));
-			addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(44.334, currentPortY), module, Alembic::INPUT_GAIN_CV + component + offset));
+			addInput(
+			    createInputCentered<BananutPurple>(millimetersToPixelsVec(19.397, currentPortY),
+			        module, Alembic::INPUT_GAIN_CV + component));
+			addInput(
+			    createInputCentered<BananutPurple>(millimetersToPixelsVec(44.334, currentPortY),
+			        module, Alembic::INPUT_GAIN_CV + component + offset));
 
 			currentPortY += deltaY;
 		}
