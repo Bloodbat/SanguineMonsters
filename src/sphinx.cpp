@@ -70,8 +70,6 @@ struct Sphinx : SanguineModule {
 	bool bCalculate;
 	bool bGateOn = false;
 	bool bCycleReset = true;
-	bool bResetConnected = false;
-	bool bClockConnected = false;
 
 	int patternFill = 4;
 	int patternLength = 16;
@@ -123,7 +121,8 @@ struct Sphinx : SanguineModule {
 		configParam(PARAM_ACCENT, 0.f, 1.f, 0.f, "Accents", "%", 0.f, 100.f);
 		configParam(PARAM_SHIFT, 0.f, 1.f, 0.f, "Accents rotation", "%", 0.f, 100.f);
 
-		configSwitch(PARAM_PATTERN_STYLE, 0.f, 3.f, 0.f, "Pattern style", sphinx::patternStyleLabels);
+		configSwitch(
+		    PARAM_PATTERN_STYLE, 0.f, 3.f, 0.f, "Pattern style", sphinx::patternStyleLabels);
 
 		configSwitch(PARAM_REVERSE, 0.f, 1.f, 0.f, "Reverse", monsterscommon::onOffButtonLabels);
 
@@ -165,7 +164,7 @@ struct Sphinx : SanguineModule {
 		bool bIsReversed = static_cast<bool>(params[PARAM_REVERSE].getValue());
 
 		// Reset sequence.
-		if (bResetConnected) {
+		if (inputs[INPUT_RESET].isConnected()) {
 			if (stResetInput.process(inputs[INPUT_RESET].getVoltage())) {
 				if (!bIsReversed) {
 					currentStep = patternLength + patternPadding;
@@ -176,7 +175,7 @@ struct Sphinx : SanguineModule {
 			}
 		}
 
-		if (bClockConnected) {
+		if (inputs[INPUT_CLOCK].isConnected()) {
 			if (stClockInput.process(inputs[INPUT_CLOCK].getVoltage())) {
 				bNextStep = true;
 			}
@@ -257,12 +256,9 @@ struct Sphinx : SanguineModule {
 
 		float shiftVoltage = inputs[INPUT_SHIFT].getVoltage();
 
-		float_4 inputVoltages = {
-			inputs[INPUT_PADDING].getVoltage(),
-			inputs[INPUT_ROTATION].getVoltage(),
-			inputs[INPUT_STEPS].getVoltage(),
-			inputs[INPUT_ACCENT].getVoltage()
-		};
+		float_4 inputVoltages = {inputs[INPUT_PADDING].getVoltage(),
+		    inputs[INPUT_ROTATION].getVoltage(), inputs[INPUT_STEPS].getVoltage(),
+		    inputs[INPUT_ACCENT].getVoltage()};
 
 		inputVoltages /= 9.f;
 
@@ -276,8 +272,9 @@ struct Sphinx : SanguineModule {
 
 		inputVoltages.store(voltagesParameters);
 
-		patternLength = clamp(knobLength + math::rescale(inputs[INPUT_LENGTH].getVoltage(),
-			-10.f, 0.f, -31.f, 0.f), 1.f, 32.f);
+		patternLength = clamp(
+		    knobLength + math::rescale(inputs[INPUT_LENGTH].getVoltage(), -10.f, 0.f, -31.f, 0.f),
+		    1.f, 32.f);
 
 		patternPadding = abs((32.f - patternLength) * voltagesParameters[0]);
 		patternRotation = abs((patternLength + patternPadding - 1.f) * voltagesParameters[1]);
@@ -287,25 +284,22 @@ struct Sphinx : SanguineModule {
 		if (patternAccents == 0) {
 			patternAccentRotation = 0;
 		} else {
-			patternAccentRotation = abs((patternFill - 1.f) * clamp(
-				knobShift + shiftVoltage, 0.f, 1.f));
+			patternAccentRotation =
+			    abs((patternFill - 1.f) * clamp(knobShift + shiftVoltage, 0.f, 1.f));
 		}
 
 		// New sequence in case of parameter change.
-		int newChecksum = patternLength + patternRotation + patternAccents + patternFill + patternPadding +
-			patternAccentRotation;
+		int newChecksum = patternLength + patternRotation + patternAccents + patternFill +
+		    patternPadding + patternAccentRotation;
 		if (newChecksum != patternChecksum) {
 			patternChecksum = newChecksum;
 			bCalculate = true;
 		}
 
 		if (lightsDivider.process()) {
-			float_4 knobValues = {
-				params[PARAM_PADDING].getValue(),
-				params[PARAM_ROTATION].getValue(),
-				params[PARAM_STEPS].getValue(),
-				params[PARAM_ACCENT].getValue()
-			};
+			float_4 knobValues = {params[PARAM_PADDING].getValue(),
+			    params[PARAM_ROTATION].getValue(), params[PARAM_STEPS].getValue(),
+			    params[PARAM_ACCENT].getValue()};
 
 			knobValues.store(parameterValues);
 
@@ -328,22 +322,22 @@ struct Sphinx : SanguineModule {
 			lightVoltage1 = outputs[OUTPUT_EOC].getVoltage();
 			lights[LIGHT_EOC].setBrightnessSmooth(lightVoltage1, sampleTime);
 
-			lights[LIGHT_PATTERN_STYLE].setBrightness(sphinx::patternLightColorTable[patternStyle].red *
-				kSanguineButtonLightValue);
-			lights[LIGHT_PATTERN_STYLE + 1].setBrightness(sphinx::patternLightColorTable[patternStyle].green *
-				kSanguineButtonLightValue);
-			lights[LIGHT_PATTERN_STYLE + 2].setBrightness(sphinx::patternLightColorTable[patternStyle].blue *
-				kSanguineButtonLightValue);
+			lights[LIGHT_PATTERN_STYLE].setBrightness(
+			    sphinx::patternLightColorTable[patternStyle].red * kSanguineButtonLightValue);
+			lights[LIGHT_PATTERN_STYLE + 1].setBrightness(
+			    sphinx::patternLightColorTable[patternStyle].green * kSanguineButtonLightValue);
+			lights[LIGHT_PATTERN_STYLE + 2].setBrightness(
+			    sphinx::patternLightColorTable[patternStyle].blue * kSanguineButtonLightValue);
 
-			lights[LIGHT_REVERSE].setBrightnessSmooth(params[PARAM_REVERSE].getValue() *
-				kSanguineButtonLightValue, sampleTime);
+			lights[LIGHT_REVERSE].setBrightnessSmooth(
+			    params[PARAM_REVERSE].getValue() * kSanguineButtonLightValue, sampleTime);
 
-			lights[LIGHT_GATE_MODE].setBrightness(sphinx::gateModeLightColorTable[gateMode].red
-				* kSanguineButtonLightValue);
-			lights[LIGHT_GATE_MODE + 1].setBrightness(sphinx::gateModeLightColorTable[gateMode].green
-				* kSanguineButtonLightValue);
-			lights[LIGHT_GATE_MODE + 2].setBrightness(sphinx::gateModeLightColorTable[gateMode].blue
-				* kSanguineButtonLightValue);
+			lights[LIGHT_GATE_MODE].setBrightness(
+			    sphinx::gateModeLightColorTable[gateMode].red * kSanguineButtonLightValue);
+			lights[LIGHT_GATE_MODE + 1].setBrightness(
+			    sphinx::gateModeLightColorTable[gateMode].green * kSanguineButtonLightValue);
+			lights[LIGHT_GATE_MODE + 2].setBrightness(
+			    sphinx::gateModeLightColorTable[gateMode].blue * kSanguineButtonLightValue);
 
 			lights[LIGHT_OUTPUT].setBrightnessSmooth(-gateVoltage, sampleTime);
 			lights[LIGHT_OUTPUT + 1].setBrightnessSmooth(gateVoltage, sampleTime);
@@ -359,7 +353,7 @@ struct Sphinx : SanguineModule {
 		int patternSize = patternLength + patternPadding;
 
 		if (lastPatternLength != patternLength || lastPatternFill != patternFill ||
-			lastPatternStyle != patternStyle || lastPatternAccents != patternAccents) {
+		    lastPatternStyle != patternStyle || lastPatternAccents != patternAccents) {
 			if (lastPatternLength != patternLength || lastPatternStyle != patternStyle) {
 				calculatedSequence.resize(patternSize);
 				std::fill(calculatedSequence.begin(), calculatedSequence.end(), 0);
@@ -387,27 +381,30 @@ struct Sphinx : SanguineModule {
 
 			case sphinx::RANDOM_PATTERN: {
 				if (lastPatternLength != patternLength || lastPatternFill != patternFill ||
-					lastPatternStyle != patternStyle) {
+				    lastPatternStyle != patternStyle) {
 					int num = 0;
 					calculatedSequence.resize(patternLength);
 					std::fill(calculatedSequence.begin(), calculatedSequence.end(), 0);
 					int fill = 0;
 					while (fill < patternFill) {
-						if (ldexpf(pcgRng(), -32) < static_cast<float>(patternFill) / static_cast<float>(patternLength)) {
+						if (ldexpf(pcgRng(), -32) <
+						    static_cast<float>(patternFill) / static_cast<float>(patternLength)) {
 							calculatedSequence[num % patternLength] = 1;
 							++fill;
 						}
 						++num;
 					}
 				}
-				if (patternAccents && (lastPatternAccents != patternAccents || lastPatternFill != patternFill ||
-					patternStyle != lastPatternStyle)) {
+				if (patternAccents &&
+				    (lastPatternAccents != patternAccents || lastPatternFill != patternFill ||
+				        patternStyle != lastPatternStyle)) {
 					int num = 0;
 					calculatedAccents.resize(patternFill);
 					std::fill(calculatedAccents.begin(), calculatedAccents.end(), 0);
 					int accentNum = 0;
 					while (accentNum < patternAccents) {
-						if (ldexpf(pcgRng(), -32) < static_cast<float>(patternAccents) / static_cast<float>(patternFill)) {
+						if (ldexpf(pcgRng(), -32) <
+						    static_cast<float>(patternAccents) / static_cast<float>(patternFill)) {
 							calculatedAccents[num % patternFill] = 1;
 							++accentNum;
 						}
@@ -466,23 +463,6 @@ struct Sphinx : SanguineModule {
 		bCalculate = false;
 	}
 
-	void onPortChange(const PortChangeEvent& e) override {
-		if (e.type == Port::INPUT) {
-			switch (e.portId) {
-			case INPUT_RESET:
-				bResetConnected = e.connecting;
-				break;
-
-			case INPUT_CLOCK:
-				bClockConnected = e.connecting;
-				break;
-
-			default:
-				break;
-			}
-		}
-	}
-
 	void onReset() override {
 		init();
 	}
@@ -522,7 +502,8 @@ struct SphinxDisplay : TransparentWidget {
 				drawDisplayBackground(args.vg, *patternStyle);
 
 				// Shape.
-				if (accents && currentStep && patternFill && patternLength && patternPadding && patternStyle) {
+				if (accents && currentStep && patternFill && patternLength && patternPadding &&
+				    patternStyle) {
 					Rect polyBoxSize = Rect(Vec(2, 2), box.size.minus(Vec(2, 2)));
 
 					float circleX = 0.5f * polyBoxSize.size.x + 1;
@@ -533,15 +514,16 @@ struct SphinxDisplay : TransparentWidget {
 					unsigned length = *patternLength + *patternPadding;
 
 					drawCircles(args.vg, *patternStyle, circleX, circleY, radius1, radius2);
-					drawInactiveSteps(args.vg, *patternStyle, circleX, circleY, radius1, radius2, length,
-						sequence->data(), accents->data());
-					drawPath(args.vg, *patternStyle, circleX, circleY, radius1, radius2, length, sequence->data(),
-						accents->data(), patternFill);
-					drawActiveSteps(args.vg, *patternStyle, circleX, circleY, radius1, radius2, length, sequence->data(),
-						accents->data());
-					drawCurrentStep(args.vg, *patternStyle, circleX, circleY, radius1, radius2, length, sequence->data(),
-						accents->data(), *currentStep);
-					drawRectHalo(args, box.size, sphinx::displayColors[*patternStyle].activeColor, 55, 0.f);
+					drawInactiveSteps(args.vg, *patternStyle, circleX, circleY, radius1, radius2,
+					    length, sequence->data(), accents->data());
+					drawPath(args.vg, *patternStyle, circleX, circleY, radius1, radius2, length,
+					    sequence->data(), accents->data(), patternFill);
+					drawActiveSteps(args.vg, *patternStyle, circleX, circleY, radius1, radius2,
+					    length, sequence->data(), accents->data());
+					drawCurrentStep(args.vg, *patternStyle, circleX, circleY, radius1, radius2,
+					    length, sequence->data(), accents->data(), *currentStep);
+					drawRectHalo(
+					    args, box.size, sphinx::displayColors[*patternStyle].activeColor, 55, 0.f);
 				}
 			} else if (!module) {
 				drawDisplayBackground(args.vg, 0);
@@ -560,20 +542,20 @@ struct SphinxDisplay : TransparentWidget {
 
 				drawCircles(args.vg, 0, circleX, circleY, radius1, radius2);
 				drawInactiveSteps(args.vg, 0, circleX, circleY, radius1, radius2, length,
-					sphinx::browserSequence.data(), nullptr);
-				drawPath(args.vg, 0, circleX, circleY, radius1, radius2, length, sphinx::browserSequence.data(),
-					nullptr, nullptr);
-				drawActiveSteps(args.vg, 0, circleX, circleY, radius1, radius2, length, sphinx::browserSequence.data(),
-					nullptr);
-				drawCurrentStep(args.vg, 0, circleX, circleY, radius1, radius2, length, sphinx::browserSequence.data(),
-					nullptr, 0);
+				    sphinx::browserSequence.data(), nullptr);
+				drawPath(args.vg, 0, circleX, circleY, radius1, radius2, length,
+				    sphinx::browserSequence.data(), nullptr, nullptr);
+				drawActiveSteps(args.vg, 0, circleX, circleY, radius1, radius2, length,
+				    sphinx::browserSequence.data(), nullptr);
+				drawCurrentStep(args.vg, 0, circleX, circleY, radius1, radius2, length,
+				    sphinx::browserSequence.data(), nullptr, 0);
 			}
 		}
 		Widget::drawLayer(args, layer);
 	}
 
 	void drawCircles(NVGcontext* vg, const int patternStyle, const float& circleX,
-		const float& circleY, const float& radius1, const float& radius2) {
+	    const float& circleY, const float& radius1, const float& radius2) {
 		// Circles.
 		nvgBeginPath(vg);
 
@@ -589,8 +571,8 @@ struct SphinxDisplay : TransparentWidget {
 	}
 
 	void drawInactiveSteps(NVGcontext* vg, const int patternStyle, const float& circleX,
-		const float& circleY, const float& radius1, const float& radius2, const unsigned length,
-		const bool* sequence, const bool* accents) {
+	    const float& circleY, const float& radius1, const float& radius2, const unsigned length,
+	    const bool* sequence, const bool* accents) {
 		nvgBeginPath(vg);
 
 		for (unsigned step = 0; step < length; ++step) {
@@ -611,8 +593,8 @@ struct SphinxDisplay : TransparentWidget {
 	}
 
 	void drawPath(NVGcontext* vg, const int patternStyle, const float& circleX,
-		const float& circleY, const float& radius1, const float& radius2, const unsigned length,
-		const bool* sequence, const bool* accents, const int* patternFill) {
+	    const float& circleY, const float& radius1, const float& radius2, const unsigned length,
+	    const bool* sequence, const bool* accents, const int* patternFill) {
 		bool bFirst = true;
 		nvgBeginPath(vg);
 		nvgStrokeColor(vg, sphinx::displayColors[patternStyle].activeColor);
@@ -642,8 +624,8 @@ struct SphinxDisplay : TransparentWidget {
 	}
 
 	void drawActiveSteps(NVGcontext* vg, const int patternStyle, const float& circleX,
-		const float& circleY, const float& radius1, const float& radius2, const unsigned length,
-		const bool* sequence, const bool* accents) {
+	    const float& circleY, const float& radius1, const float& radius2, const unsigned length,
+	    const bool* sequence, const bool* accents) {
 		for (unsigned step = 0; step < length; ++step) {
 			if (sequence[step]) {
 				float r = (accents && accents[step]) ? radius1 : radius2;
@@ -662,8 +644,8 @@ struct SphinxDisplay : TransparentWidget {
 	}
 
 	void drawCurrentStep(NVGcontext* vg, const int patternStyle, const float& circleX,
-		const float& circleY, const float& radius1, const float& radius2, const unsigned length,
-		const bool* sequence, const bool* accents, const int currentStep) {
+	    const float& circleY, const float& radius1, const float& radius2, const unsigned length,
+	    const bool* sequence, const bool* accents, const int currentStep) {
 		float r = (accents && accents[currentStep]) ? radius1 : radius2;
 		float x = circleX + r * cosf(sphinx::kDoublePi * currentStep / length - sphinx::kHalfPi);
 		float y = circleY + r * sinf(sphinx::kDoublePi * currentStep / length - sphinx::kHalfPi);
@@ -716,68 +698,100 @@ struct SphinxWidget : SanguineModuleWidget {
 		sphinxDisplay->box.size = millimetersToPixelsVec(22.14, 22.14);
 		sphinxFrameBuffer->addChild(sphinxDisplay);
 
-		addChild(createLightParamCentered<VCVLightBezelLatch<RedGreenBlueLight>>(millimetersToPixelsVec(48.472, 13.947),
-			module, Sphinx::PARAM_PATTERN_STYLE, Sphinx::LIGHT_PATTERN_STYLE));
+		addChild(createLightParamCentered<VCVLightBezelLatch<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(48.472, 13.947), module, Sphinx::PARAM_PATTERN_STYLE,
+		    Sphinx::LIGHT_PATTERN_STYLE));
 
-		addChild(createLightCentered<SmallLight<RedLight>>(millimetersToPixelsVec(41.862, 26.411), module, Sphinx::LIGHT_EOC));
-		addOutput(createOutputCentered<BananutBlack>(millimetersToPixelsVec(48.472, 26.411), module, Sphinx::OUTPUT_EOC));
+		addChild(createLightCentered<SmallLight<RedLight>>(
+		    millimetersToPixelsVec(41.862, 26.411), module, Sphinx::LIGHT_EOC));
+		addOutput(createOutputCentered<BananutBlack>(
+		    millimetersToPixelsVec(48.472, 26.411), module, Sphinx::OUTPUT_EOC));
 
-		addParam(createParamCentered<BefacoTinyKnobRed>(millimetersToPixelsVec(10.386, 40.197), module, Sphinx::PARAM_LENGTH));
-		addParam(createParamCentered<BefacoTinyKnobBlack>(millimetersToPixelsVec(27.82, 40.197), module, Sphinx::PARAM_STEPS));
-		addParam(createParamCentered<BefacoTinyKnobRed>(millimetersToPixelsVec(45.414, 40.197), module, Sphinx::PARAM_ROTATION));
-		addParam(createParamCentered<BefacoTinyKnobBlack>(millimetersToPixelsVec(10.386, 97.059), module, Sphinx::PARAM_PADDING));
-		addParam(createParamCentered<BefacoTinyKnobRed>(millimetersToPixelsVec(27.82, 97.059), module, Sphinx::PARAM_ACCENT));
-		addParam(createParamCentered<BefacoTinyKnobBlack>(millimetersToPixelsVec(45.414, 97.059), module, Sphinx::PARAM_SHIFT));
+		addParam(createParamCentered<BefacoTinyKnobRed>(
+		    millimetersToPixelsVec(10.386, 40.197), module, Sphinx::PARAM_LENGTH));
+		addParam(createParamCentered<BefacoTinyKnobBlack>(
+		    millimetersToPixelsVec(27.82, 40.197), module, Sphinx::PARAM_STEPS));
+		addParam(createParamCentered<BefacoTinyKnobRed>(
+		    millimetersToPixelsVec(45.414, 40.197), module, Sphinx::PARAM_ROTATION));
+		addParam(createParamCentered<BefacoTinyKnobBlack>(
+		    millimetersToPixelsVec(10.386, 97.059), module, Sphinx::PARAM_PADDING));
+		addParam(createParamCentered<BefacoTinyKnobRed>(
+		    millimetersToPixelsVec(27.82, 97.059), module, Sphinx::PARAM_ACCENT));
+		addParam(createParamCentered<BefacoTinyKnobBlack>(
+		    millimetersToPixelsVec(45.414, 97.059), module, Sphinx::PARAM_SHIFT));
 
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(10.386, 63.519), module, Sphinx::INPUT_LENGTH));
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(27.82, 63.519), module, Sphinx::INPUT_STEPS));
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(45.414, 63.519), module, Sphinx::INPUT_ROTATION));
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(10.386, 73.871), module, Sphinx::INPUT_PADDING));
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(27.82, 73.871), module, Sphinx::INPUT_ACCENT));
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(45.414, 73.871), module, Sphinx::INPUT_SHIFT));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(10.386, 63.519), module, Sphinx::INPUT_LENGTH));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(27.82, 63.519), module, Sphinx::INPUT_STEPS));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(45.414, 63.519), module, Sphinx::INPUT_ROTATION));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(10.386, 73.871), module, Sphinx::INPUT_PADDING));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(27.82, 73.871), module, Sphinx::INPUT_ACCENT));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(45.414, 73.871), module, Sphinx::INPUT_SHIFT));
 
-		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<WhiteLight>>>(millimetersToPixelsVec(19.103, 68.695),
-			module, Sphinx::PARAM_REVERSE, Sphinx::LIGHT_REVERSE));
-		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<RedGreenBlueLight>>>(millimetersToPixelsVec(36.617, 68.695),
-			module, Sphinx::PARAM_GATE_MODE, Sphinx::LIGHT_GATE_MODE));
+		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<WhiteLight>>>(
+		    millimetersToPixelsVec(19.103, 68.695), module, Sphinx::PARAM_REVERSE,
+		    Sphinx::LIGHT_REVERSE));
+		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<RedGreenBlueLight>>>(
+		    millimetersToPixelsVec(36.617, 68.695), module, Sphinx::PARAM_GATE_MODE,
+		    Sphinx::LIGHT_GATE_MODE));
 
-		SanguineTinyNumericDisplay* displayLength = new SanguineTinyNumericDisplay(2, module, 10.386, 50.499);
+		SanguineTinyNumericDisplay* displayLength =
+		    new SanguineTinyNumericDisplay(2, module, 10.386, 50.499);
 		sphinxFrameBuffer->addChild(displayLength);
 		displayLength->fallbackNumber = 16;
 
-		SanguineTinyNumericDisplay* displayFill = new SanguineTinyNumericDisplay(2, module, 27.82, 50.499);
+		SanguineTinyNumericDisplay* displayFill =
+		    new SanguineTinyNumericDisplay(2, module, 27.82, 50.499);
 		sphinxFrameBuffer->addChild(displayFill);
 		displayFill->fallbackNumber = 4;
 
-		SanguineTinyNumericDisplay* displayRotation = new SanguineTinyNumericDisplay(2, module, 45.414, 50.499);
+		SanguineTinyNumericDisplay* displayRotation =
+		    new SanguineTinyNumericDisplay(2, module, 45.414, 50.499);
 		sphinxFrameBuffer->addChild(displayRotation);
 
-		SanguineTinyNumericDisplay* displayPadding = new SanguineTinyNumericDisplay(2, module, 10.386, 86.77);
+		SanguineTinyNumericDisplay* displayPadding =
+		    new SanguineTinyNumericDisplay(2, module, 10.386, 86.77);
 		sphinxFrameBuffer->addChild(displayPadding);
 
-		SanguineTinyNumericDisplay* displayAccent = new SanguineTinyNumericDisplay(2, module, 27.82, 86.77);
+		SanguineTinyNumericDisplay* displayAccent =
+		    new SanguineTinyNumericDisplay(2, module, 27.82, 86.77);
 		sphinxFrameBuffer->addChild(displayAccent);
 
-		SanguineTinyNumericDisplay* displayAccentRotation = new SanguineTinyNumericDisplay(2, module, 45.414, 86.77);
+		SanguineTinyNumericDisplay* displayAccentRotation =
+		    new SanguineTinyNumericDisplay(2, module, 45.414, 86.77);
 		sphinxFrameBuffer->addChild(displayAccentRotation);
 
-		addInput(createInputCentered<BananutGreen>(millimetersToPixelsVec(7.326, 112.894), module, Sphinx::INPUT_CLOCK));
-		addInput(createInputCentered<BananutGreen>(millimetersToPixelsVec(19.231, 112.894), module, Sphinx::INPUT_RESET));
+		addInput(createInputCentered<BananutGreen>(
+		    millimetersToPixelsVec(7.326, 112.894), module, Sphinx::INPUT_CLOCK));
+		addInput(createInputCentered<BananutGreen>(
+		    millimetersToPixelsVec(19.231, 112.894), module, Sphinx::INPUT_RESET));
 
-		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(millimetersToPixelsVec(42.496, 105.958), module, Sphinx::LIGHT_OUTPUT));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(36.543, 112.894), module, Sphinx::OUTPUT_GATE));
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(48.448, 112.894), module, Sphinx::OUTPUT_ACCENT));
+		addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(42.496, 105.958), module, Sphinx::LIGHT_OUTPUT));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(36.543, 112.894), module, Sphinx::OUTPUT_GATE));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(48.448, 112.894), module, Sphinx::OUTPUT_ACCENT));
 
-		SanguineStaticRGBLight* clockLight = new SanguineStaticRGBLight(module, "res/clock_lit.svg", 7.326, 105.958, true, kSanguineYellowLight);
+		SanguineStaticRGBLight* clockLight = new SanguineStaticRGBLight(
+		    module, "res/clock_lit.svg", 7.326, 105.958, true, kSanguineYellowLight);
 		addChild(clockLight);
 
-		SanguineStaticRGBLight* resetLight = new SanguineStaticRGBLight(module, "res/reset_lit.svg", 19.231, 105.958, true, kSanguineYellowLight);
+		SanguineStaticRGBLight* resetLight = new SanguineStaticRGBLight(
+		    module, "res/reset_lit.svg", 19.231, 105.958, true, kSanguineYellowLight);
 		addChild(resetLight);
 
-		SanguineStaticRGBLight* gateLight = new SanguineStaticRGBLight(module, "res/gate_lit.svg", 36.543, 105.958, true, kSanguineYellowLight);
+		SanguineStaticRGBLight* gateLight = new SanguineStaticRGBLight(
+		    module, "res/gate_lit.svg", 36.543, 105.958, true, kSanguineYellowLight);
 		addChild(gateLight);
 
-		SanguineStaticRGBLight* accentLight = new SanguineStaticRGBLight(module, "res/accent_lit.svg", 48.448, 105.958, true, kSanguineYellowLight);
+		SanguineStaticRGBLight* accentLight = new SanguineStaticRGBLight(
+		    module, "res/accent_lit.svg", 48.448, 105.958, true, kSanguineYellowLight);
 		addChild(accentLight);
 
 		SanguineBloodLogoLight* bloodLight = new SanguineBloodLogoLight(module, 27.9, 113.47);
