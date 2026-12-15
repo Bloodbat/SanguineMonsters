@@ -61,10 +61,11 @@ struct Oraculus : SanguineModule {
 	bool bCvConnected = false;
 	bool bDecreaseConnected = false;
 	bool bIncreaseConnected = false;
-	bool bNoRepeats = false;
 	bool bOutputConnected = false;
 	bool bRandomConnected = false;
 	bool bResetConnected = false;
+
+	bool bNoRepeats = false;
 
 	const static int kLightsFrequency = 16;
 	int jitteredLightsFrequency;
@@ -97,8 +98,15 @@ struct Oraculus : SanguineModule {
 	void process(const ProcessArgs& args) override {
 		channelCount = inputs[INPUT_POLYPHONIC].getChannels();
 
+		bCvConnected = inputs[INPUT_CV_OFFSET].isConnected();
+		bIncreaseConnected = inputs[INPUT_INCREASE].isConnected();
+		bDecreaseConnected = inputs[INPUT_DECREASE].isConnected();
+		bRandomConnected = inputs[INPUT_RANDOM].isConnected();
+		bResetConnected = inputs[INPUT_RESET].isConnected();
+		bOutputConnected = outputs[OUTPUT_MONOPHONIC].isConnected();
+
 		if ((bResetConnected && stInputReset.process(inputs[INPUT_RESET].getVoltage())) ||
-			btReset.process(params[PARAM_RESET].getValue())) {
+		    btReset.process(params[PARAM_RESET].getValue())) {
 			doResetTrigger();
 		}
 
@@ -109,18 +117,20 @@ struct Oraculus : SanguineModule {
 				selectedChannel = channelCount - 1;
 			}
 
-			if ((bIncreaseConnected && stInputIncrease.process(inputs[INPUT_INCREASE].getVoltage()))
-				|| btIncrease.process(params[PARAM_INCREASE].getValue())) {
+			if ((bIncreaseConnected &&
+			        stInputIncrease.process(inputs[INPUT_INCREASE].getVoltage())) ||
+			    btIncrease.process(params[PARAM_INCREASE].getValue())) {
 				doIncreaseTrigger();
 			}
 
-			if ((bDecreaseConnected && stInputDecrease.process(inputs[INPUT_DECREASE].getVoltage()))
-				|| btDecrease.process(params[PARAM_DECREASE].getValue())) {
+			if ((bDecreaseConnected &&
+			        stInputDecrease.process(inputs[INPUT_DECREASE].getVoltage())) ||
+			    btDecrease.process(params[PARAM_DECREASE].getValue())) {
 				doDecreaseTrigger();
 			}
 
-			if ((bRandomConnected && stInputRandom.process(inputs[INPUT_RANDOM].getVoltage()))
-				|| btRandom.process(params[PARAM_RANDOM].getValue())) {
+			if ((bRandomConnected && stInputRandom.process(inputs[INPUT_RANDOM].getVoltage())) ||
+			    btRandom.process(params[PARAM_RANDOM].getValue())) {
 				doRandomTrigger();
 			}
 
@@ -138,7 +148,8 @@ struct Oraculus : SanguineModule {
 			}
 
 			if (bOutputConnected) {
-				outputs[OUTPUT_MONOPHONIC].setVoltage(inputs[INPUT_POLYPHONIC].getVoltage(finalChannel));
+				outputs[OUTPUT_MONOPHONIC].setVoltage(
+				    inputs[INPUT_POLYPHONIC].getVoltage(finalChannel));
 				outputs[OUTPUT_MONOPHONIC].setChannels(1);
 			}
 		} else {
@@ -200,44 +211,9 @@ struct Oraculus : SanguineModule {
 		}
 
 #ifdef METAMODULE
-		lights[LIGHT_NO_REPEATS].setBrightness(static_cast<bool>(params[PARAM_NO_REPEATS].getValue()) *
-			kSanguineButtonLightValue);
+		lights[LIGHT_NO_REPEATS].setBrightness(
+		    static_cast<bool>(params[PARAM_NO_REPEATS].getValue()) * kSanguineButtonLightValue);
 #endif
-	}
-
-	void onPortChange(const PortChangeEvent& e) override {
-		switch (e.type) {
-		case Port::INPUT:
-			switch (e.portId) {
-			case INPUT_CV_OFFSET:
-				bCvConnected = e.connecting;
-				break;
-
-			case INPUT_INCREASE:
-				bIncreaseConnected = e.connecting;
-				break;
-
-			case INPUT_DECREASE:
-				bDecreaseConnected = e.connecting;
-				break;
-
-			case INPUT_RANDOM:
-				bRandomConnected = e.connecting;
-				break;
-
-			case INPUT_RESET:
-				bResetConnected = e.connecting;
-				break;
-
-			default:
-				break;
-			}
-			break;
-
-		case Port::OUTPUT:
-			bOutputConnected = e.connecting;
-			break;
-		}
 	}
 
 	void onAdd(const AddEvent& e) override {
@@ -262,25 +238,36 @@ struct OraculusWidget : SanguineModuleWidget {
 		// TODO: Cable detection options should be handled by the main module!
 		bShowSanguineOptions = false;
 
-		addInput(createInputCentered<BananutGreenPoly>(millimetersToPixelsVec(6.452, 23.464), module, Oraculus::INPUT_POLYPHONIC));
+		addInput(createInputCentered<BananutGreenPoly>(
+		    millimetersToPixelsVec(6.452, 23.464), module, Oraculus::INPUT_POLYPHONIC));
 
-		addInput(createInputCentered<BananutBlack>(millimetersToPixelsVec(22.734, 43.189), module, Oraculus::INPUT_CV_OFFSET));
+		addInput(createInputCentered<BananutBlack>(
+		    millimetersToPixelsVec(22.734, 43.189), module, Oraculus::INPUT_CV_OFFSET));
 
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(6.452, 55.801), module, Oraculus::INPUT_INCREASE));
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(6.452, 68.984), module, Oraculus::INPUT_DECREASE));
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(6.452, 82.168), module, Oraculus::INPUT_RANDOM));
-		addInput(createInputCentered<BananutPurple>(millimetersToPixelsVec(6.452, 95.351), module, Oraculus::INPUT_RESET));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(6.452, 55.801), module, Oraculus::INPUT_INCREASE));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(6.452, 68.984), module, Oraculus::INPUT_DECREASE));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(6.452, 82.168), module, Oraculus::INPUT_RANDOM));
+		addInput(createInputCentered<BananutPurple>(
+		    millimetersToPixelsVec(6.452, 95.351), module, Oraculus::INPUT_RESET));
 
-		addOutput(createOutputCentered<BananutRed>(millimetersToPixelsVec(17.78, 113.488), module, Oraculus::OUTPUT_MONOPHONIC));
+		addOutput(createOutputCentered<BananutRed>(
+		    millimetersToPixelsVec(17.78, 113.488), module, Oraculus::OUTPUT_MONOPHONIC));
 
 #ifndef METAMODULE
-		addParam(createParamCentered<SeqButtonUp>(millimetersToPixelsVec(25.451, 55.801), module, Oraculus::PARAM_INCREASE));
+		addParam(createParamCentered<SeqButtonUp>(
+		    millimetersToPixelsVec(25.451, 55.801), module, Oraculus::PARAM_INCREASE));
 
-		addParam(createParamCentered<SeqButtonDown>(millimetersToPixelsVec(25.451f, 68.984f), module, Oraculus::PARAM_DECREASE));
+		addParam(createParamCentered<SeqButtonDown>(
+		    millimetersToPixelsVec(25.451f, 68.984f), module, Oraculus::PARAM_DECREASE));
 
-		addParam(createParamCentered<SeqButtonRandom>(millimetersToPixelsVec(25.451, 82.168), module, Oraculus::PARAM_RANDOM));
+		addParam(createParamCentered<SeqButtonRandom>(
+		    millimetersToPixelsVec(25.451, 82.168), module, Oraculus::PARAM_RANDOM));
 
-		addParam(createParamCentered<SeqButtonReset>(millimetersToPixelsVec(25.451, 95.351), module, Oraculus::PARAM_RESET));
+		addParam(createParamCentered<SeqButtonReset>(
+		    millimetersToPixelsVec(25.451, 95.351), module, Oraculus::PARAM_RESET));
 
 		SanguinePolyInputLight* InPolyLight = new SanguinePolyInputLight(module, 6.452, 14.785);
 		addChild(InPolyLight);
@@ -288,51 +275,73 @@ struct OraculusWidget : SanguineModuleWidget {
 		SanguineMonoOutputLight* outMonoLight = new SanguineMonoOutputLight(module, 17.78, 106.565);
 		addChild(outMonoLight);
 
-		addParam(createParam<SeqButtonNoRepeatsSmall>(millimetersToPixelsVec(9.454, 41.189), module, Oraculus::PARAM_NO_REPEATS));
+		addParam(createParam<SeqButtonNoRepeatsSmall>(
+		    millimetersToPixelsVec(9.454, 41.189), module, Oraculus::PARAM_NO_REPEATS));
 #else
-		addParam(createParamCentered<VCVButton>(millimetersToPixelsVec(28.188f, 55.801f), module, Oraculus::PARAM_INCREASE));
+		addParam(createParamCentered<VCVButton>(
+		    millimetersToPixelsVec(28.188f, 55.801f), module, Oraculus::PARAM_INCREASE));
 
-		addParam(createParamCentered<VCVButton>(millimetersToPixelsVec(28.188f, 68.984f), module, Oraculus::PARAM_DECREASE));
+		addParam(createParamCentered<VCVButton>(
+		    millimetersToPixelsVec(28.188f, 68.984f), module, Oraculus::PARAM_DECREASE));
 
-		addParam(createParamCentered<VCVButton>(millimetersToPixelsVec(28.188f, 82.168f), module, Oraculus::PARAM_RANDOM));
+		addParam(createParamCentered<VCVButton>(
+		    millimetersToPixelsVec(28.188f, 82.168f), module, Oraculus::PARAM_RANDOM));
 
-		addParam(createParamCentered<VCVButton>(millimetersToPixelsVec(28.188f, 95.351f), module, Oraculus::PARAM_RESET));
+		addParam(createParamCentered<VCVButton>(
+		    millimetersToPixelsVec(28.188f, 95.351f), module, Oraculus::PARAM_RESET));
 
-		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<PurpleLight>>>(millimetersToPixelsVec(11.454, 44.889), module,
-			Oraculus::PARAM_NO_REPEATS, Oraculus::LIGHT_NO_REPEATS));
+		addParam(createLightParamCentered<VCVLightLatch<MediumSimpleLight<PurpleLight>>>(
+		    millimetersToPixelsVec(11.454, 44.889), module, Oraculus::PARAM_NO_REPEATS,
+		    Oraculus::LIGHT_NO_REPEATS));
 #endif
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(23.734, 15.11), module, Oraculus::LIGHT_CHANNEL + 0 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(23.734, 15.11), module, Oraculus::LIGHT_CHANNEL + 0 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(26.931, 15.746), module, Oraculus::LIGHT_CHANNEL + 1 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(26.931, 15.746), module, Oraculus::LIGHT_CHANNEL + 1 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(29.641, 17.557), module, Oraculus::LIGHT_CHANNEL + 2 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(29.641, 17.557), module, Oraculus::LIGHT_CHANNEL + 2 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(31.452, 20.267), module, Oraculus::LIGHT_CHANNEL + 3 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(31.452, 20.267), module, Oraculus::LIGHT_CHANNEL + 3 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(32.088, 23.464), module, Oraculus::LIGHT_CHANNEL + 4 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(32.088, 23.464), module, Oraculus::LIGHT_CHANNEL + 4 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(31.452, 26.661), module, Oraculus::LIGHT_CHANNEL + 5 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(31.452, 26.661), module, Oraculus::LIGHT_CHANNEL + 5 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(29.641, 29.372), module, Oraculus::LIGHT_CHANNEL + 6 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(29.641, 29.372), module, Oraculus::LIGHT_CHANNEL + 6 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(26.931, 31.182), module, Oraculus::LIGHT_CHANNEL + 7 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(26.931, 31.182), module, Oraculus::LIGHT_CHANNEL + 7 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(23.734, 31.818), module, Oraculus::LIGHT_CHANNEL + 8 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(23.734, 31.818), module, Oraculus::LIGHT_CHANNEL + 8 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(20.537, 31.182), module, Oraculus::LIGHT_CHANNEL + 9 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(20.537, 31.182), module, Oraculus::LIGHT_CHANNEL + 9 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(17.827, 29.372), module, Oraculus::LIGHT_CHANNEL + 10 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(17.827, 29.372), module, Oraculus::LIGHT_CHANNEL + 10 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(16.016, 26.661), module, Oraculus::LIGHT_CHANNEL + 11 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(16.016, 26.661), module, Oraculus::LIGHT_CHANNEL + 11 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(15.38, 23.464), module, Oraculus::LIGHT_CHANNEL + 12 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(15.38, 23.464), module, Oraculus::LIGHT_CHANNEL + 12 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(16.016, 20.267), module, Oraculus::LIGHT_CHANNEL + 13 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(16.016, 20.267), module, Oraculus::LIGHT_CHANNEL + 13 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(17.827, 17.557), module, Oraculus::LIGHT_CHANNEL + 14 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(17.827, 17.557), module, Oraculus::LIGHT_CHANNEL + 14 * 3));
 
-		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(millimetersToPixelsVec(20.537, 15.746), module, Oraculus::LIGHT_CHANNEL + 15 * 3));
+		addChild(createLightCentered<SmallLight<RedGreenBlueLight>>(
+		    millimetersToPixelsVec(20.537, 15.746), module, Oraculus::LIGHT_CHANNEL + 15 * 3));
 	}
 };
 
